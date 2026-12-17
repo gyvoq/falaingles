@@ -32,7 +32,7 @@ button:disabled{cursor:default}
 <div id="lista"></div>
 </main>
 
-<div class="bar" id="bar" hidden><b id="placar"></b><button id="wa" hidden>Enviar resultado</button></div>
+<div class="bar" id="bar" hidden><b id="placar"></b><button id="wa" hidden>Enviar resultado</button><button id="zerar" class="sec">Recomeçar</button></div>
 
 <div class="ov" id="mNome" hidden><div class="box">
   <h2>Enviar resultado</h2>
@@ -167,10 +167,25 @@ function parar() { geracao++; limpar(); if (window.speechSynthesis) speechSynthe
 const botao = (txt, fn, cls) => { const b = el('button', txt, cls === undefined ? 'sec' : cls); b.onclick = fn; return b; };
 
 let atv, enviado = false; const resp = [];
+// progresso salvo neste aparelho, separado por atividade
+const CHAVE = 'progresso:' + cod;
+const assinatura = () => JSON.stringify(atv.questoes.map(q => [q.pergunta, q.alternativas]));
+function salvar() {
+  try { localStorage.setItem(CHAVE, JSON.stringify({ a: assinatura(), resp, enviado })); } catch (e) {}
+}
+function restaurar() {
+  let p; try { p = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
+  if (!p || p.a !== assinatura()) return;
+  enviado = !!p.enviado;
+  const cards = $('lista').children;
+  p.resp.forEach((l, i) => {
+    if (l && cards[i]) cards[i].querySelectorAll('.op')[Object.keys(atv.questoes[i].alternativas).indexOf(l)]?.click();
+  });
+}
 fetch('/api/atividade?codigo=' + encodeURIComponent(cod)).then(async r => {
   const d = await r.json();
   if (!r.ok) throw new Error(d.erro);
-  atv = d; $('titulo').textContent = d.titulo; montar(); $('bar').hidden = false; placar();
+  atv = d; $('titulo').textContent = d.titulo; montar(); restaurar(); $('bar').hidden = false; placar();
 }).catch(e => { $('titulo').textContent = e.message || 'Não foi possível carregar.'; toast(e.message || 'Não foi possível carregar.'); });
 
 function montar() {
@@ -191,7 +206,7 @@ function montar() {
         }
         fb.className = 'fb ' + (l === q.correta ? 'ok' : 'bad');
         fb.textContent = l === q.correta ? '✅ Acertou!' : '❌ Errou. A correta é ' + q.correta + '.';
-        ver.hidden = false; placar();
+        ver.hidden = false; placar(); salvar();
       };
       card.append(b);
     }
@@ -238,6 +253,11 @@ function placar() {
   $('placar').textContent = certas + ' acertos · ' + feitas + ' de ' + total + (enviado ? ' · enviado ✅' : '');
   $('wa').hidden = feitas < total || enviado;
 }
+$('zerar').onclick = () => {
+  if (!confirm('Apagar suas respostas e recomeçar?')) return;
+  try { localStorage.removeItem(CHAVE); } catch (e) {}
+  location.reload();
+};
 $('wa').onclick = () => { $('mNome').hidden = false; $('nome').focus(); };
 $('cancelar').onclick = () => { $('mNome').hidden = true; };
 $('enviar').onclick = async () => {
@@ -250,7 +270,7 @@ $('enviar').onclick = async () => {
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.erro || 'Não foi possível enviar. Tente de novo.');
-    enviado = true; $('mNome').hidden = true; placar();
+    enviado = true; $('mNome').hidden = true; placar(); salvar();
   } catch (e) { toast(e.message); }
   b.disabled = false; b.textContent = 'Enviar';
 };
