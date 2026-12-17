@@ -1,53 +1,109 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atividade de inglês</title>
+<meta name="robots" content="noindex"><title>Atividade de inglês</title>
 <style>
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#c8372d;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:60;box-shadow:0 6px 20px #0004;max-width:92vw}
-:root{--bg:#f7f8fb;--ink:#1b2433;--muted:#5b6577;--blue:#1f5fbf;--soft:#e8eefc;--line:#dfe4ee}
+:root{--bg:#f7f8fb;--ink:#1b2433;--muted:#5b6577;--blue:#1f5fbf;--soft:#e8eefc;--line:#dfe4ee;--ok:#1a8f5a;--okbg:#e3f6ec;--bad:#c8372d;--badbg:#fde8e6}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
-main{max-width:720px;margin:auto;padding:20px 16px 90px}h1{font-family:Georgia,serif;font-size:clamp(22px,5vw,30px)}
+main{max-width:720px;margin:auto;padding:20px 16px 100px}h1{font-family:Georgia,serif;font-size:clamp(22px,5vw,30px)}
+h3{margin:0 0 10px;font-size:clamp(17px,4vw,20px);line-height:1.35}
 .card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #141e3c10;overflow-wrap:anywhere}
-button,.btn,input{font:inherit;border-radius:10px;padding:10px 14px}input{border:2px solid var(--line);width:100%;margin-bottom:10px}
-button,.btn{border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;display:inline-block;margin:4px 4px 0 0;text-decoration:none}
+button,input{font:inherit;border-radius:10px;padding:10px 14px}input{border:2px solid var(--line);width:100%;margin-bottom:10px}
+button{border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;display:inline-block;margin:4px 4px 0 0}
+button:disabled{cursor:default}
 .sec{background:var(--soft);color:var(--blue)}[hidden]{display:none!important}
 .op{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line);font-weight:400;margin-top:10px}
-.op.ok{border-color:#1a8f5a;background:#e3f6ec}.op.bad{border-color:#c8372d;background:#fde8e6}
-.op small{display:block;color:var(--muted);margin-top:4px}
-.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;text-align:center}
+.op:not(:disabled):hover{border-color:var(--blue);background:var(--soft)}
+.op.ok{border-color:var(--ok);background:var(--okbg)}.op.bad{border-color:var(--bad);background:var(--badbg)}
+.fb{margin:12px 0 0;font-weight:700}.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.en{font-style:italic;color:var(--blue);font-weight:700}
+.bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;z-index:5}
+.bar button{margin:0}
+.ov{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.box{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:560px;max-height:88vh;overflow:auto}
+.box h2{margin:0 0 10px;font-size:20px}.box h4{margin:16px 0 4px;color:var(--blue)}.box p{margin:0 0 6px}
+.alt{border-left:5px solid var(--bad);background:var(--badbg);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}
+.alt.ok{border-color:var(--ok);background:var(--okbg)}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;display:flex;flex-direction:column;gap:8px;z-index:70;width:min(92vw,420px)}
+.toast{background:#c8372d;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 6px 20px #0004;font-weight:600}
 </style></head><body><main>
 <h1 id="titulo">Carregando…</h1>
-<div class="card" id="inicio" hidden><label for="nome">Seu nome</label><input id="nome" autocomplete="name"><button id="comecar">Começar</button></div>
 <div id="lista"></div>
-</main><div class="bar" id="bar" hidden><b id="placar"></b> <a class="btn" id="wa" target="_blank" rel="noopener" hidden>Enviar no WhatsApp</a></div>
+</main>
+
+<div class="bar" id="bar" hidden><b id="placar"></b><button id="wa" hidden>Enviar gabarito</button></div>
+
+<div class="ov" id="mNome" hidden><div class="box">
+  <h2>Enviar gabarito</h2>
+  <label for="nome">Seu nome</label>
+  <input id="nome" autocomplete="name" placeholder="Digite seu nome">
+  <button id="enviar">Enviar no WhatsApp</button><button class="sec" id="cancelar">Cancelar</button>
+</div></div>
+
+<div class="ov" id="mExp" hidden><div class="box" id="expBox"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
 <script>
-function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),4000);}
-const cod = location.pathname.replace(/\//g,'').toUpperCase();
+const cod = location.pathname.replace(/\//g, '').toUpperCase();
 const $ = id => document.getElementById(id);
 const el = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt || ''; if (cls) e.className = cls; return e; };
-function falar(texto, lang) {
+const toast = t => { const d = el('div', t, 'toast'); $('toasts').append(d); setTimeout(() => d.remove(), 4000); };
+
+/* ---------- vozes (feminina em português e em inglês) ---------- */
+let vozes = [];
+if (window.speechSynthesis) {
+  const ler = () => { vozes = speechSynthesis.getVoices(); };
+  ler(); speechSynthesis.onvoiceschanged = ler;
+}
+const MASC = /daniel|thomas|david|mark|antonio|antônio|felipe|ricardo|fred|alex\b|guy|christopher|eric|roger|george|james|ryan|brian|jorge|reed|rocko|male|masculin/i;
+const FEM = /luciana|francisca|maria|fernanda|vit[oó]ria|camila|thalita|google portugu|samantha|zira|aria|jenny|ava\b|allison|susan|joanna|karen|serena|moira|tessa|michelle|emma|google us english|female|feminin/i;
+function voz(lang) {
+  const base = lang.slice(0, 2);
+  let c = vozes.filter(v => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase());
+  if (!c.length) c = vozes.filter(v => v.lang.toLowerCase().startsWith(base));
+  const fem = c.filter(v => FEM.test(v.name) && !MASC.test(v.name));
+  return fem[0] || c.find(v => !MASC.test(v.name)) || c[0] || null;
+}
+
+/* texto com [[trechos em inglês]] */
+function partes(t) {
+  return String(t || '').split(/\[\[(.*?)\]\]/).map((s, i) => ({ t: s, l: i % 2 ? 'en' : 'pt' })).filter(p => p.t.trim());
+}
+function rico(t) {
+  const f = document.createDocumentFragment();
+  partes(t).forEach(p => f.append(p.l === 'en' ? el('span', p.t, 'en') : document.createTextNode(p.t)));
+  return f;
+}
+function falar(lista) {
   if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(texto); u.lang = lang; u.rate = lang === 'en-US' ? .85 : 1;
-  speechSynthesis.speak(u);
+  setTimeout(() => lista.forEach(p => {
+    const lang = p.l === 'en' ? 'en-US' : 'pt-BR';
+    const u = new SpeechSynthesisUtterance(p.t.replace(/_{2,}/g, p.l === 'en' ? ' blank ' : ' lacuna '));
+    u.lang = lang; u.rate = p.l === 'en' ? .85 : 1;
+    const v = voz(lang); if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  }), 60);
 }
-const botao = (txt, fn) => { const b = el('button', txt, 'sec'); b.onclick = fn; return b; };
-let atv; const resp = [];
+const parar = () => window.speechSynthesis && speechSynthesis.cancel();
+const botao = (txt, fn, cls) => { const b = el('button', txt, cls === undefined ? 'sec' : cls); b.onclick = fn; return b; };
 
+/* ---------- carregar ---------- */
+let atv; const resp = [];
 fetch('/api/atividade?codigo=' + encodeURIComponent(cod)).then(async r => {
   const d = await r.json();
   if (!r.ok) throw new Error(d.erro);
-  atv = d; $('titulo').textContent = d.titulo; $('inicio').hidden = false;
-}).catch(e => $('titulo').textContent = e.message || 'Não foi possível carregar.');
+  atv = d; $('titulo').textContent = d.titulo; montar(); $('bar').hidden = false; placar();
+}).catch(e => { $('titulo').textContent = e.message || 'Não foi possível carregar.'; toast(e.message || 'Não foi possível carregar.'); });
 
-$('comecar').onclick = () => {
-  const nome = $('nome').value.trim();
-  if (!nome) return $('nome').focus();
-  $('inicio').hidden = true; $('bar').hidden = false;
+/* ---------- questões ---------- */
+function montar() {
   atv.questoes.forEach((q, i) => {
-    const card = el('section', '', 'card'), ops = {}, depois = el('div');
-    card.append(el('h3', (i + 1) + '. ' + q.pergunta), botao('🔊 Ouvir em inglês', () =>
-      falar(q.pergunta + '. ' + Object.values(q.alternativas).join('. '), 'en-US')));
-    for (const l of 'ABCD') {
+    const card = el('section', '', 'card'), ops = {}, letras = Object.keys(q.alternativas);
+    const h = el('h3', (i + 1) + '. '); h.append(rico(q.pergunta));
+    card.append(h, botao('🔊 Ouvir enunciado', () => falar(partes(q.pergunta))));
+    const fb = el('p', '', 'fb'), ver = botao('📖 Ver explicação detalhada', () => explicar(q, i));
+    ver.hidden = true;
+    for (const l of letras) {
       const b = ops[l] = el('button', l + ') ' + q.alternativas[l], 'op');
       b.onclick = () => {
         if (resp[i]) return;
@@ -55,27 +111,55 @@ $('comecar').onclick = () => {
         for (const k in ops) {
           ops[k].disabled = true;
           if (k === q.correta) ops[k].classList.add('ok'); else if (k === l) ops[k].classList.add('bad');
-          ops[k].append(el('small', (k === q.correta ? '✅ ' : '❌ ') + q.explicacoes[k]));
         }
-        const voz = [q.traducao, q.explicacao_pt, ...[...'ABCD'].map(k => 'Alternativa ' + k + ': ' + q.explicacoes[k])].join('. ');
-        depois.append(el('p', 'Tradução: ' + q.traducao), el('p', q.explicacao_pt),
-          botao('🗣️ Ouvir explicação', () => falar(voz, 'pt-BR')), botao('⏹ Parar', () => speechSynthesis.cancel()));
-        placar(nome);
+        fb.className = 'fb ' + (l === q.correta ? 'ok' : 'bad');
+        fb.textContent = l === q.correta ? '✅ Acertou!' : '❌ Errou. A correta é ' + q.correta + '.';
+        ver.hidden = false; placar();
       };
       card.append(b);
     }
-    card.append(depois); $('lista').append(card);
+    card.append(fb, ver); $('lista').append(card);
   });
-  placar(nome);
-};
-function placar(nome) {
+}
+
+function explicar(q, i) {
+  const box = $('expBox'), letras = Object.keys(q.alternativas);
+  box.replaceChildren(el('h2', 'Questão ' + (i + 1) + ' · explicação'));
+  const tr = el('p'); tr.append(rico(q.traducao));
+  const ex = el('p'); ex.append(rico(q.explicacao_pt));
+  box.append(el('h4', 'Tradução'), tr, el('h4', 'Explicação'), ex, el('h4', 'Por que cada alternativa'));
+  letras.forEach(l => {
+    const d = el('div', '', 'alt' + (l === q.correta ? ' ok' : ''));
+    d.append(el('b', l + ') ' + q.alternativas[l]), el('br'), rico(q.explicacoes[l]));
+    box.append(d);
+  });
+  const fala = [{ t: 'Tradução.', l: 'pt' }, ...partes(q.traducao), ...partes(q.explicacao_pt)];
+  letras.forEach(l => fala.push({ t: 'Alternativa ' + l + '.', l: 'pt' }, ...partes(q.explicacoes[l])));
+  box.append(botao('🗣️ Ouvir explicação', () => falar(fala)));
+  if (q.audio_en) box.append(botao('🔊 Ouvir em inglês', () => falar([{ t: q.audio_en, l: 'en' }])));
+  box.append(botao('⏹ Parar', parar), botao('Fechar', fechar, ''));
+  $('mExp').hidden = false;
+}
+function fechar() { parar(); $('mExp').hidden = true; }
+$('mExp').onclick = e => { if (e.target === $('mExp')) fechar(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { fechar(); $('mNome').hidden = true; } });
+
+/* ---------- placar e envio ---------- */
+function placar() {
   const total = atv.questoes.length, feitas = resp.filter(Boolean).length;
   const certas = atv.questoes.filter((q, i) => resp[i] === q.correta).length;
-  $('placar').textContent = certas + ' acertos, ' + feitas + ' de ' + total + ' respondidas';
-  if (feitas < total) return;
+  $('placar').textContent = certas + ' acertos · ' + feitas + ' de ' + total;
+  $('wa').hidden = feitas < total;
+}
+$('wa').onclick = () => { $('mNome').hidden = false; $('nome').focus(); };
+$('cancelar').onclick = () => { $('mNome').hidden = true; };
+$('enviar').onclick = () => {
+  const nome = $('nome').value.trim();
+  if (!nome) { toast('Digite seu nome para enviar.'); return $('nome').focus(); }
+  const total = atv.questoes.length, certas = atv.questoes.filter((q, i) => resp[i] === q.correta).length;
   const msg = 'Olá! Sou ' + nome + '. Atividade ' + cod + ' (' + atv.titulo + '): ' + certas + '/' + total + '\n\nGabarito:\n' +
     atv.questoes.map((q, i) => (i + 1) + ') marquei ' + resp[i] + ', correta ' + q.correta + (resp[i] === q.correta ? ' ✅' : ' ❌')).join('\n');
-  $('wa').href = 'https://wa.me/5512982294991?text=' + encodeURIComponent(msg);
-  $('wa').hidden = false;
-}
+  window.open('https://wa.me/5512982294991?text=' + encodeURIComponent(msg), '_blank');
+  $('mNome').hidden = true;
+};
 </script></body></html>
