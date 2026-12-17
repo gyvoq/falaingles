@@ -135,7 +135,7 @@ function falar(todas) {
     lista.forEach(seg => {
       const lang = seg.l === 'en' ? 'en-US' : 'pt-BR', rate = seg.l === 'en' ? .85 : 1;
       const off = inicio(seg.t), limpo = seg.t.slice(off);
-      const u = new SpeechSynthesisUtterance(seg.ws ? limpo : limpo.replace(/_{2,}/g, seg.l === 'en' ? ' blank ' : ' lacuna ').replace(/\s+([.,!?;:])/g, '$1'));
+      const u = new SpeechSynthesisUtterance(limpo.replace(/_+/g, seg.l === 'en' ? ' blank ' : ' lacuna ').replace(/\s+([.,!?;:])/g, '$1'));
       u.lang = lang; u.rate = rate;
       const v = IOS ? null : voz(lang); if (v) u.voice = v; // no iPhone, o sistema escolhe a voz pelo idioma
       u.onstart = () => {
@@ -146,7 +146,7 @@ function falar(todas) {
       u.onboundary = e => {
         if (g !== geracao || !seg.ws || !seg.ws.length || (e.name && e.name !== 'word')) return;
         seg.got = true; zerar();
-        marcar(seg, seg.exato ? indiceExato(seg, e.charIndex + off) : Math.floor(e.charIndex / Math.max(1, seg.t.length) * seg.ws.length));
+        marcar(seg, seg.exato && !seg.t.includes('_') ? indiceExato(seg, e.charIndex + off) : Math.floor(e.charIndex / Math.max(1, seg.t.length) * seg.ws.length));
       };
       u.onend = () => { if (g !== geracao) return; zerar(); if (seg === lista[lista.length - 1]) limpar(); };
       u.addEventListener('start', () => { comecou = true; });
