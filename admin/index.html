@@ -11,7 +11,7 @@ button,.btn{border:0;background:var(--blue);color:#fff;font-weight:700;cursor:po
 .sec{background:var(--soft);color:var(--blue)}[hidden]{display:none!important}
 .del{background:#c8372d}li{margin-bottom:10px}
 button:disabled{opacity:.7;cursor:wait}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite;vertical-align:-2px;margin-right:8px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite;vertical-align:-2px;margin:0}
 @keyframes g{to{transform:rotate(360deg)}}
 #carregando{text-align:center;color:var(--muted);padding:20px}
 #toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:60;width:min(92vw,420px)}
@@ -25,10 +25,10 @@ button:disabled{opacity:.7;cursor:wait}
 #arquivo{display:none}
 </style></head><body><main>
 <h1>Painel do professor</h1>
-<form class="card" id="login"><input id="senha" type="password" placeholder="Senha" required><button>Entrar</button></form>
+<form class="card" id="login" novalidate><input id="senha" type="password" placeholder="Senha"><button>Entrar</button></form>
 <div id="painel" hidden>
-<div class="card"><b>Importar JSON</b><p>Sem "codigo" cria uma atividade. Com "codigo" substitui a existente (para editar ou cadastrar questões).</p><label class="upload" id="up" for="arquivo">📁 Escolher arquivo JSON</label><input type="file" id="arquivo" accept=".json,application/json"></div>
-<div id="carregando" hidden><span class="spin"></span>Carregando atividades...</div>
+<div class="card"><b>Importar JSON</b><p>Envie um arquivo JSON para publicar uma nova atividade. Para atualizar uma atividade já publicada, mantenha o campo "codigo" no arquivo.</p><label class="upload" id="up" for="arquivo">📁 Escolher arquivo JSON</label><input type="file" id="arquivo" accept=".json,application/json"></div>
+<div id="carregando" hidden><span class="spin"></span></div>
 <div id="lista"></div>
 </div>
 <p id="aviso" role="status"></p>
@@ -55,35 +55,21 @@ const confirmar = txt => new Promise(ok => {
   const fim = v => { $('modal').hidden = true; ok(v); };
   $('msim').onclick = () => fim(true); $('mnao').onclick = () => fim(false);
 });
-const carregandoBtn = async (b, msg, fn) => {
-  const orig = b.innerHTML; b.disabled = true; b.innerHTML = '<span class="spin"></span>' + msg;
-  try { return await fn(); } finally { b.disabled = false; b.innerHTML = orig; }
+const carregandoBtn = async (b, fn) => {
+  const orig = b.innerHTML, w = b.offsetWidth;
+  b.style.minWidth = w + 'px'; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try { return await fn(); } finally { b.disabled = false; b.innerHTML = orig; b.style.minWidth = ''; }
 };
-const botao = (txt, fn, cls) => { const b = el('button', txt, cls); b.onclick = () => carregandoBtn(b, 'Aguarde...', () => Promise.resolve(fn())).catch(e => avisar(e.message)); return b; };
+const botao = (txt, fn, cls) => { const b = el('button', txt, cls); b.onclick = () => carregandoBtn(b, () => Promise.resolve(fn())).catch(e => avisar(e.message)); return b; };
 
 async function carregar() {
   $('carregando').hidden = false;
   let lista;
   try { lista = await api('GET'); } finally { $('carregando').hidden = true; }
   $('lista').replaceChildren(...lista.map(a => {
-    const c = el('section', '', 'card'), link = location.origin + '/' + a.codigo, ol = el('ol');
+    const c = el('section', '', 'card'), link = location.origin + '/' + a.codigo.toUpperCase();
     const l = el('a', link); l.href = link; l.target = '_blank';
-    a.questoes.forEach((q, i) => {
-      const li = el('li', q.pergunta + ' (correta: ' + q.correta + ') ');
-      li.append(botao('Excluir', async () => {
-        if (!await confirmar('Excluir esta questão?')) return;
-        await api('DELETE', '?codigo=' + a.codigo + '&q=' + i); await carregar();
-      }, 'del'));
-      ol.append(li);
-    });
-    const gab = a.titulo + '\n' + link + '\n\nGabarito:\n' + a.questoes.map((q, i) =>
-      (i + 1) + ') ' + q.correta + ' - ' + q.alternativas[q.correta] + '\n' + q.explicacoes[q.correta]).join('\n\n');
-    c.append(el('h3', a.titulo + ' [' + a.codigo + ']'), l, ol,
-      botao('Enviar gabarito ao aluno', () => { window.open('https://wa.me/?text=' + encodeURIComponent(gab), '_blank'); }),
-      botao('Baixar JSON', () => {
-        const x = el('a'); x.href = URL.createObjectURL(new Blob([JSON.stringify(a, null, 2)], { type: 'application/json' }));
-        x.download = a.codigo + '.json'; x.click();
-      }, 'sec'),
+    c.append(el('h3', a.titulo), l, el('br'),
       botao('Excluir atividade', async () => {
         if (!await confirmar('Excluir a atividade inteira?')) return;
         await api('DELETE', '?codigo=' + a.codigo); await carregar();
@@ -93,13 +79,14 @@ async function carregar() {
 }
 $('login').onsubmit = async e => {
   e.preventDefault(); senha = $('senha').value;
+  if (!senha.trim()) { avisar('Digite a senha.'); return $('senha').focus(); }
   const b = e.submitter || $('login').querySelector('button');
-  try { await carregandoBtn(b, 'Entrando...', carregar); $('login').hidden = true; $('painel').hidden = false; } catch (x) { avisar(x.message); }
+  try { await carregandoBtn(b, carregar); $('login').hidden = true; $('painel').hidden = false; } catch (x) { avisar(x.message); }
 };
 $('arquivo').onchange = async e => {
   try {
     const f = e.target.files[0]; if (!f) return;
-    $('up').innerHTML = '<span class="spin"></span>Importando...';
+    $('up').innerHTML = '<span class="spin"></span>';
     const a = await api('POST', '', JSON.stringify(JSON.parse(await f.text())));
     await carregar(); avisar('Salvo! Código: ' + a.codigo, 'ok');
   } catch (x) { avisar(x instanceof SyntaxError ? 'Arquivo JSON inválido.' : x.message); }
