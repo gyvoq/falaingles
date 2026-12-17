@@ -2,6 +2,7 @@
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atividade de inglês</title>
 <style>
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:#c8372d;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:60;box-shadow:0 6px 20px #0004;max-width:92vw}
 :root{--bg:#f7f8fb;--ink:#1b2433;--muted:#5b6577;--blue:#1f5fbf;--soft:#e8eefc;--line:#dfe4ee}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
 main{max-width:720px;margin:auto;padding:20px 16px 90px}h1{font-family:Georgia,serif;font-size:clamp(22px,5vw,30px)}
@@ -19,11 +20,12 @@ button,.btn{border:0;background:var(--blue);color:#fff;font-weight:700;cursor:po
 <div id="lista"></div>
 </main><div class="bar" id="bar" hidden><b id="placar"></b> <a class="btn" id="wa" target="_blank" rel="noopener" hidden>Enviar no WhatsApp</a></div>
 <script>
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),4000);}
 const cod = location.pathname.replace(/\//g,'').toUpperCase();
 const $ = id => document.getElementById(id);
 const el = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt || ''; if (cls) e.className = cls; return e; };
 function falar(texto, lang) {
-  if (!window.speechSynthesis) return alert('Seu navegador não tem áudio de voz.');
+  if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texto); u.lang = lang; u.rate = lang === 'en-US' ? .85 : 1;
   speechSynthesis.speak(u);
