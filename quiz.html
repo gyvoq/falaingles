@@ -31,13 +31,13 @@ button:disabled{cursor:default}
 <div id="lista"></div>
 </main>
 
-<div class="bar" id="bar" hidden><b id="placar"></b><button id="wa" hidden>Enviar gabarito</button></div>
+<div class="bar" id="bar" hidden><b id="placar"></b><button id="wa" hidden>Enviar resultado</button></div>
 
 <div class="ov" id="mNome" hidden><div class="box">
-  <h2>Enviar gabarito</h2>
+  <h2>Enviar resultado</h2>
   <label for="nome">Seu nome</label>
   <input id="nome" autocomplete="name" placeholder="Digite seu nome">
-  <button id="enviar">Enviar no WhatsApp</button><button class="sec" id="cancelar">Cancelar</button>
+  <button id="enviar">Enviar</button><button class="sec" id="cancelar">Cancelar</button>
 </div></div>
 
 <div class="ov" id="mExp" hidden><div class="box" id="expBox"></div></div>
@@ -143,7 +143,7 @@ function falar(lista) {
 function parar() { geracao++; limpar(); if (window.speechSynthesis) speechSynthesis.cancel(); }
 const botao = (txt, fn, cls) => { const b = el('button', txt, cls === undefined ? 'sec' : cls); b.onclick = fn; return b; };
 
-let atv; const resp = [];
+let atv, enviado = false; const resp = [];
 fetch('/api/atividade?codigo=' + encodeURIComponent(cod)).then(async r => {
   const d = await r.json();
   if (!r.ok) throw new Error(d.erro);
@@ -212,18 +212,23 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { fechar(); 
 function placar() {
   const total = atv.questoes.length, feitas = resp.filter(Boolean).length;
   const certas = atv.questoes.filter((q, i) => resp[i] === q.correta).length;
-  $('placar').textContent = certas + ' acertos · ' + feitas + ' de ' + total;
-  $('wa').hidden = feitas < total;
+  $('placar').textContent = certas + ' acertos · ' + feitas + ' de ' + total + (enviado ? ' · enviado ✅' : '');
+  $('wa').hidden = feitas < total || enviado;
 }
 $('wa').onclick = () => { $('mNome').hidden = false; $('nome').focus(); };
 $('cancelar').onclick = () => { $('mNome').hidden = true; };
-$('enviar').onclick = () => {
+$('enviar').onclick = async () => {
   const nome = $('nome').value.trim();
   if (!nome) { toast('Digite seu nome para enviar.'); return $('nome').focus(); }
-  const total = atv.questoes.length, certas = atv.questoes.filter((q, i) => resp[i] === q.correta).length;
-  const msg = 'Olá! Sou ' + nome + '. Atividade ' + cod + ' (' + atv.titulo + '): ' + certas + '/' + total + '\n\nGabarito:\n' +
-    atv.questoes.map((q, i) => (i + 1) + ') marquei ' + resp[i] + ', correta ' + q.correta + (resp[i] === q.correta ? ' ✅' : ' ❌')).join('\n');
-  window.open('https://wa.me/5512982294991?text=' + encodeURIComponent(msg), '_blank');
-  $('mNome').hidden = true;
+  const b = $('enviar'); b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    const r = await fetch('/api/atividade?acao=resultado&codigo=' + encodeURIComponent(cod.toLowerCase()), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, respostas: resp })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível enviar. Tente de novo.');
+    enviado = true; $('mNome').hidden = true; placar();
+  } catch (e) { toast(e.message); }
+  b.disabled = false; b.textContent = 'Enviar';
 };
 </script></body></html>
