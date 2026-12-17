@@ -48,7 +48,6 @@ const $ = id => document.getElementById(id);
 const el = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt || ''; if (cls) e.className = cls; return e; };
 const toast = t => { const d = el('div', t, 'toast'); $('toasts').append(d); setTimeout(() => d.remove(), 4000); };
 
-/* ---------- vozes (feminina em português e em inglês) ---------- */
 let vozes = [];
 if (window.speechSynthesis) {
   const ler = () => { vozes = speechSynthesis.getVoices(); };
@@ -64,7 +63,6 @@ function voz(lang) {
   return fem[0] || c.find(v => !MASC.test(v.name)) || c[0] || null;
 }
 
-/* texto com [[trechos em inglês]] */
 function partes(t) {
   return String(t || '').split(/\[\[(.*?)\]\]/).map((s, i) => ({ t: s, l: i % 2 ? 'en' : 'pt' })).filter(p => p.t.trim());
 }
@@ -87,7 +85,6 @@ function falar(lista) {
 const parar = () => window.speechSynthesis && speechSynthesis.cancel();
 const botao = (txt, fn, cls) => { const b = el('button', txt, cls === undefined ? 'sec' : cls); b.onclick = fn; return b; };
 
-/* ---------- carregar ---------- */
 let atv; const resp = [];
 fetch('/api/atividade?codigo=' + encodeURIComponent(cod)).then(async r => {
   const d = await r.json();
@@ -95,7 +92,6 @@ fetch('/api/atividade?codigo=' + encodeURIComponent(cod)).then(async r => {
   atv = d; $('titulo').textContent = d.titulo; montar(); $('bar').hidden = false; placar();
 }).catch(e => { $('titulo').textContent = e.message || 'Não foi possível carregar.'; toast(e.message || 'Não foi possível carregar.'); });
 
-/* ---------- questões ---------- */
 function montar() {
   atv.questoes.forEach((q, i) => {
     const card = el('section', '', 'card'), ops = {}, letras = Object.keys(q.alternativas);
@@ -133,7 +129,10 @@ function explicar(q, i) {
     d.append(el('b', l + ') ' + q.alternativas[l]), el('br'), rico(q.explicacoes[l]));
     box.append(d);
   });
-  const fala = [{ t: 'Tradução.', l: 'pt' }, ...partes(q.traducao), ...partes(q.explicacao_pt)];
+  const pron = /\s*Pronúncia:[\s\S]*$/, expl = String(q.explicacao_pt || '');
+  const fala = [{ t: 'Tradução.', l: 'pt' }, ...partes(q.traducao)];
+  if (q.audio_en) fala.push(...partes(expl.replace(pron, '')), { t: 'Pronúncia.', l: 'pt' }, { t: q.audio_en, l: 'en' });
+  else fala.push(...partes(expl));
   letras.forEach(l => fala.push({ t: 'Alternativa ' + l + '.', l: 'pt' }, ...partes(q.explicacoes[l])));
   box.append(botao('🗣️ Ouvir explicação', () => falar(fala)));
   if (q.audio_en) box.append(botao('🔊 Ouvir em inglês', () => falar([{ t: q.audio_en, l: 'en' }])));
@@ -144,7 +143,6 @@ function fechar() { parar(); $('mExp').hidden = true; }
 $('mExp').onclick = e => { if (e.target === $('mExp')) fechar(); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { fechar(); $('mNome').hidden = true; } });
 
-/* ---------- placar e envio ---------- */
 function placar() {
   const total = atv.questoes.length, feitas = resp.filter(Boolean).length;
   const certas = atv.questoes.filter((q, i) => resp[i] === q.correta).length;
