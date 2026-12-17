@@ -116,6 +116,7 @@ function simular(seg, rate, g, decorrido) {
   passo();
 }
 function falar(lista) {
+  toast('Teste v3: toque recebido. Vozes: ' + (window.speechSynthesis ? speechSynthesis.getVoices().length : 'sem suporte')); // temporário
   if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
   const ocupado = speechSynthesis.speaking || speechSynthesis.pending;
   if (ocupado) speechSynthesis.cancel();
