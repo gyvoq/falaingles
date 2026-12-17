@@ -23,10 +23,14 @@ button:disabled{opacity:.7;cursor:wait}
 #modal p{margin:0 0 12px;font-weight:600}
 .upload{display:block;border:2px dashed var(--blue);background:var(--soft);color:var(--blue);border-radius:12px;padding:18px;text-align:center;font-weight:700;cursor:pointer}
 #arquivo{display:none}
+.res{border-top:1px solid var(--line);padding:10px 0}.topo{margin-bottom:4px}.muted{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.chip{font-size:13px;padding:2px 8px;border-radius:99px;background:#e3f6ec}.chip.bad{background:#fde8e6}
+.mini{padding:6px 10px;font-size:14px}.resbox{margin-top:10px}
 </style></head><body><main>
 <h1>Painel do professor</h1>
 <form class="card" id="login" novalidate><input id="senha" type="password" placeholder="Senha"><button>Entrar</button></form>
 <div id="painel" hidden>
+<button class="sec" id="atualizar">↻ Atualizar</button>
 <div class="card"><b>Importar JSON</b><p>Envie um arquivo JSON para publicar uma nova atividade. Para atualizar uma atividade já publicada, mantenha o campo "codigo" no arquivo.</p><label class="upload" id="up" for="arquivo">📁 Escolher arquivo JSON</label><input type="file" id="arquivo" accept=".json,application/json"></div>
 <div id="carregando" hidden><span class="spin"></span></div>
 <div id="lista"></div>
@@ -67,21 +71,58 @@ const carregandoBtn = async (b, fn) => {
 };
 const botao = (txt, fn, cls) => { const b = el('button', txt, cls); b.onclick = () => carregandoBtn(b, () => Promise.resolve(fn())).catch(e => avisar(e.message)); return b; };
 
+const abertos = new Set();
+const fmt = ms => new Date(ms).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+async function listarResultados(a, box) {
+  const lista = await api('GET', '?acao=resultados&codigo=' + a.codigo);
+  box.replaceChildren();
+  if (!lista.length) { box.append(el('p', 'Nenhum resultado ainda.', 'muted')); return; }
+  lista.forEach(r => {
+    const item = el('div', '', 'res'), topo = el('div', '', 'topo'), chips = el('div', '', 'chips');
+    topo.append(el('b', r.nome), el('span', ' — ' + r.certas + '/' + r.total + ' · ' + fmt(r.em), 'muted'));
+    r.respostas.forEach((l, i) => {
+      const ok = a.questoes[i] && l === a.questoes[i].correta;
+      chips.append(el('span', (i + 1) + (ok ? ' ✅' : ' ❌ ' + l), 'chip' + (ok ? '' : ' bad')));
+    });
+    item.append(topo, chips, botao('Apagar', async () => {
+      if (!await confirmar('Apagar o resultado de ' + r.nome + '?')) return;
+      await api('DELETE', '?acao=resultado&codigo=' + a.codigo + '&id=' + r.id);
+      await carregar();
+    }, 'del mini'));
+    box.append(item);
+  });
+  box.append(botao('Apagar todos os resultados', async () => {
+    if (!await confirmar('Apagar TODOS os resultados dessa atividade?')) return;
+    await api('DELETE', '?acao=resultados&codigo=' + a.codigo);
+    await carregar();
+  }, 'del mini'));
+}
+
 async function carregar() {
   $('carregando').hidden = false;
   let lista;
   try { lista = await api('GET'); } finally { $('carregando').hidden = true; }
+  const pendentes = [];
   $('lista').replaceChildren(...lista.map(a => {
     const c = el('section', '', 'card'), link = location.origin + '/' + a.codigo.toUpperCase();
-    const l = el('a', link); l.href = link; l.target = '_blank';
-    c.append(el('h3', a.titulo), l, el('br'),
-      botao('Excluir atividade', async () => {
-        if (!await confirmar('Excluir a atividade inteira?')) return;
-        await api('DELETE', '?codigo=' + a.codigo); await carregar();
-      }, 'del'));
+    const l = el('a', link); l.href = link; l.target = '_blank'; l.rel = 'noopener';
+    const box = el('div', '', 'resbox');
+    const ver = botao('Resultados (' + (a.resultados || 0) + ')', async () => {
+      if (abertos.has(a.codigo)) { abertos.delete(a.codigo); box.replaceChildren(); return; }
+      abertos.add(a.codigo); await listarResultados(a, box);
+    }, 'sec');
+    const exc = botao('Excluir atividade', async () => {
+      if (!await confirmar('Excluir a atividade inteira (e os resultados dela)?')) return;
+      await api('DELETE', '?codigo=' + a.codigo); abertos.delete(a.codigo); await carregar();
+    }, 'del');
+    c.append(el('h3', a.titulo), l, el('br'), ver, exc, box);
+    if (abertos.has(a.codigo)) pendentes.push(listarResultados(a, box));
     return c;
   }));
+  await Promise.all(pendentes);
 }
+$('atualizar').onclick = () => carregandoBtn($('atualizar'), carregar).catch(e => avisar(e.message));
 $('login').onsubmit = async e => {
   e.preventDefault();
   const pw = $('senha').value;
