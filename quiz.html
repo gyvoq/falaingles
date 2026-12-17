@@ -117,7 +117,10 @@ function simular(seg, rate, g, decorrido) {
   };
   passo();
 }
-function falar(lista) {
+// tira a pontuação do começo e ignora trechos sem palavras, para a voz não ler "ponto"
+const inicio = t => t.match(/^[^\p{L}\p{N}_]*/u)[0].length;
+function falar(todas) {
+  const lista = todas.filter(seg => /[\p{L}\p{N}_]/u.test(seg.t));
   if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
   const ocupado = speechSynthesis.speaking || speechSynthesis.pending;
   if (ocupado) speechSynthesis.cancel();
@@ -131,7 +134,8 @@ function falar(lista) {
     falas = []; // guarda as falas para o Safari não descartá-las antes dos eventos
     lista.forEach(seg => {
       const lang = seg.l === 'en' ? 'en-US' : 'pt-BR', rate = seg.l === 'en' ? .85 : 1;
-      const u = new SpeechSynthesisUtterance(seg.ws ? seg.t : seg.t.replace(/_{2,}/g, seg.l === 'en' ? ' blank ' : ' lacuna '));
+      const off = inicio(seg.t), limpo = seg.t.slice(off);
+      const u = new SpeechSynthesisUtterance(seg.ws ? limpo : limpo.replace(/_{2,}/g, seg.l === 'en' ? ' blank ' : ' lacuna ').replace(/\s+([.,!?;:])/g, '$1'));
       u.lang = lang; u.rate = rate;
       const v = IOS ? null : voz(lang); if (v) u.voice = v; // no iPhone, o sistema escolhe a voz pelo idioma
       u.onstart = () => {
@@ -142,7 +146,7 @@ function falar(lista) {
       u.onboundary = e => {
         if (g !== geracao || !seg.ws || !seg.ws.length || (e.name && e.name !== 'word')) return;
         seg.got = true; zerar();
-        marcar(seg, seg.exato ? indiceExato(seg, e.charIndex) : Math.floor(e.charIndex / Math.max(1, seg.t.length) * seg.ws.length));
+        marcar(seg, seg.exato ? indiceExato(seg, e.charIndex + off) : Math.floor(e.charIndex / Math.max(1, seg.t.length) * seg.ws.length));
       };
       u.onend = () => { if (g !== geracao) return; zerar(); if (seg === lista[lista.length - 1]) limpar(); };
       u.addEventListener('start', () => { comecou = true; });
