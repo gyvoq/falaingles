@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Painel do professor</title>
+<style>
+:root{--bg:#f7f8fb;--ink:#1b2433;--muted:#5b6577;--blue:#1f5fbf;--soft:#e8eefc;--line:#dfe4ee}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
+main{max-width:720px;margin:auto;padding:20px 16px 90px}h1{font-family:Georgia,serif;font-size:clamp(22px,5vw,30px)}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #141e3c10;overflow-wrap:anywhere}
+button,.btn,input{font:inherit;border-radius:10px;padding:10px 14px}input{border:2px solid var(--line);width:100%;margin-bottom:10px}
+button,.btn{border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;display:inline-block;margin:4px 4px 0 0;text-decoration:none}
+.sec{background:var(--soft);color:var(--blue)}[hidden]{display:none!important}
+.del{background:#c8372d}li{margin-bottom:10px}
+</style></head><body><main>
+<h1>Painel do professor</h1>
+<form class="card" id="login"><input id="senha" type="password" placeholder="Senha" required><button>Entrar</button></form>
+<div id="painel" hidden>
+<div class="card"><b>Importar JSON</b><p>Sem "codigo" cria uma atividade. Com "codigo" substitui a existente (para editar ou cadastrar questões).</p><input type="file" id="arquivo" accept=".json,application/json"></div>
+<div id="lista"></div>
+</div>
+<p id="aviso" role="status"></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt || ''; if (cls) e.className = cls; return e; };
+let senha = '';
+async function api(method, query = '', body) {
+  const r = await fetch('/api/atividade' + query, { method, body,
+    headers: { 'x-senha': encodeURIComponent(senha), 'Content-Type': 'application/json' } });
+  const d = await r.json().catch(() => ({ erro: 'Erro no servidor.' }));
+  if (!r.ok) throw new Error(d.erro);
+  return d;
+}
+const avisar = t => { $('aviso').textContent = t; alert(t); };
+const botao = (txt, fn, cls) => { const b = el('button', txt, cls); b.onclick = () => Promise.resolve(fn()).catch(e => avisar(e.message)); return b; };
+
+async function carregar() {
+  const lista = await api('GET');
+  $('lista').replaceChildren(...lista.map(a => {
+    const c = el('section', '', 'card'), link = location.origin + '/' + a.codigo, ol = el('ol');
+    const l = el('a', link); l.href = link; l.target = '_blank';
+    a.questoes.forEach((q, i) => {
+      const li = el('li', q.pergunta + ' (correta: ' + q.correta + ') ');
+      li.append(botao('Excluir', async () => {
+        if (!confirm('Excluir esta questão?')) return;
+        await api('DELETE', '?codigo=' + a.codigo + '&q=' + i); await carregar();
+      }, 'del'));
+      ol.append(li);
+    });
+    const gab = a.titulo + '\n' + link + '\n\nGabarito:\n' + a.questoes.map((q, i) =>
+      (i + 1) + ') ' + q.correta + ' - ' + q.alternativas[q.correta] + '\n' + q.explicacoes[q.correta]).join('\n\n');
+    c.append(el('h3', a.titulo + ' [' + a.codigo + ']'), l, ol,
+      botao('Enviar gabarito ao aluno', () => { window.open('https://wa.me/?text=' + encodeURIComponent(gab), '_blank'); }),
+      botao('Baixar JSON', () => {
+        const x = el('a'); x.href = URL.createObjectURL(new Blob([JSON.stringify(a, null, 2)], { type: 'application/json' }));
+        x.download = a.codigo + '.json'; x.click();
+      }, 'sec'),
+      botao('Excluir atividade', async () => {
+        if (!confirm('Excluir a atividade inteira?')) return;
+        await api('DELETE', '?codigo=' + a.codigo); await carregar();
+      }, 'del'));
+    return c;
+  }));
+}
+$('login').onsubmit = async e => {
+  e.preventDefault(); senha = $('senha').value;
+  try { await carregar(); $('login').hidden = true; $('painel').hidden = false; } catch (x) { avisar(x.message); }
+};
+$('arquivo').onchange = async e => {
+  try {
+    const f = e.target.files[0]; if (!f) return;
+    const a = await api('POST', '', JSON.stringify(JSON.parse(await f.text())));
+    await carregar(); avisar('Salvo! Código: ' + a.codigo);
+  } catch (x) { avisar(x.message); }
+  e.target.value = '';
+};
+</script></body></html>
