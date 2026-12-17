@@ -38,11 +38,16 @@ button:disabled{opacity:.7;cursor:wait}
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, txt, cls) => { const e = document.createElement(tag); e.textContent = txt || ''; if (cls) e.className = cls; return e; };
-let senha = '';
-async function api(method, query = '', body) {
-  const r = await fetch('/api/atividade' + query, { method, body,
-    headers: { 'x-senha': encodeURIComponent(senha), 'Content-Type': 'application/json' } });
+let token = '';
+async function api(method, query = '', body, pw) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (pw) headers['x-senha'] = encodeURIComponent(pw);
+  if (token) headers['x-token'] = token;
+  const r = await fetch('/api/atividade' + query, { method, body, headers });
   const d = await r.json().catch(() => ({ erro: 'Erro no servidor.' }));
+  if (r.status === 401 && token && !pw) {
+    token = ''; $('painel').hidden = true; $('login').hidden = false;
+  }
   if (!r.ok) throw new Error(d.erro);
   return d;
 }
@@ -78,10 +83,18 @@ async function carregar() {
   }));
 }
 $('login').onsubmit = async e => {
-  e.preventDefault(); senha = $('senha').value;
-  if (!senha.trim()) { avisar('Digite a senha.'); return $('senha').focus(); }
+  e.preventDefault();
+  const pw = $('senha').value;
+  if (!pw.trim()) { avisar('Digite a senha.'); return $('senha').focus(); }
   const b = e.submitter || $('login').querySelector('button');
-  try { await carregandoBtn(b, carregar); $('login').hidden = true; $('painel').hidden = false; } catch (x) { avisar(x.message); }
+  try {
+    await carregandoBtn(b, async () => {
+      const d = await api('POST', '?acao=login', '{}', pw);
+      token = d.token;
+      await carregar();
+    });
+    $('senha').value = ''; $('login').hidden = true; $('painel').hidden = false;
+  } catch (x) { token = ''; avisar(x.message); }
 };
 $('arquivo').onchange = async e => {
   try {
