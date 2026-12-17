@@ -28,6 +28,7 @@ button:disabled{cursor:default}
 .toast{background:#c8372d;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 6px 20px #0004;font-weight:600}
 </style></head><body><main>
 <h1 id="titulo">Carregando…</h1>
+<p id="dicaSom" class="card" hidden>🔈 Sem som? Desligue o modo silencioso do iPhone e aumente o volume.</p>
 <div id="lista"></div>
 </main>
 
@@ -51,6 +52,7 @@ const toast = t => { const d = el('div', t, 'toast'); $('toasts').append(d); set
 
 let vozes = [];
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (IOS) document.getElementById('dicaSom').hidden = false;
 if (window.speechSynthesis) {
   const ler = () => { vozes = speechSynthesis.getVoices(); };
   ler(); speechSynthesis.onvoiceschanged = ler;
@@ -116,7 +118,6 @@ function simular(seg, rate, g, decorrido) {
   passo();
 }
 function falar(lista) {
-  toast('Teste v3: toque recebido. Vozes: ' + (window.speechSynthesis ? speechSynthesis.getVoices().length : 'sem suporte')); // temporário
   if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
   const ocupado = speechSynthesis.speaking || speechSynthesis.pending;
   if (ocupado) speechSynthesis.cancel();
