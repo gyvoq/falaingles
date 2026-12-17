@@ -16,6 +16,7 @@ button:disabled{cursor:default}
 .op.ok{border-color:var(--ok);background:var(--okbg)}.op.bad{border-color:var(--bad);background:var(--badbg)}
 .fb{margin:12px 0 0;font-weight:700}.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
 .en{font-style:italic;color:var(--blue);font-weight:700}
+.w.on{text-decoration:underline;text-decoration-color:#f2a900;text-decoration-thickness:3px;text-underline-offset:4px}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;z-index:5}
 .bar button{margin:0}
 .ov{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
@@ -71,18 +72,75 @@ function rico(t) {
   partes(t).forEach(p => f.append(p.l === 'en' ? el('span', p.t, 'en') : document.createTextNode(p.t)));
   return f;
 }
+function ricoSeg(t) {
+  const frag = document.createDocumentFragment(), segs = [];
+  partes(t).forEach(p => {
+    const box = p.l === 'en' ? el('span', '', 'en') : frag, ws = [];
+    let ultimo = 0;
+    for (const m of p.t.matchAll(/\S+/g)) {
+      if (m.index > ultimo) box.append(document.createTextNode(p.t.slice(ultimo, m.index)));
+      const w = el('span', m[0], 'w');
+      box.append(w); ws.push({ el: w, s: m.index, e: m.index + m[0].length });
+      ultimo = m.index + m[0].length;
+    }
+    if (ultimo < p.t.length) box.append(document.createTextNode(p.t.slice(ultimo)));
+    if (box !== frag) frag.append(box);
+    segs.push({ t: p.t, l: p.l, ws, exato: true });
+  });
+  return { frag, segs };
+}
+
+let geracao = 0, timers = [], marcado = null;
+function zerar() { timers.forEach(clearTimeout); timers = []; }
+function limpar() { zerar(); if (marcado) { marcado.classList.remove('on'); marcado = null; } }
+function marcar(seg, i) {
+  if (!seg.ws || !seg.ws.length) return;
+  const w = seg.ws[Math.max(0, Math.min(i, seg.ws.length - 1))];
+  if (marcado === w.el) return;
+  if (marcado) marcado.classList.remove('on');
+  w.el.classList.add('on'); marcado = w.el;
+  w.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function indiceExato(seg, c) { let k = 0; seg.ws.forEach((w, j) => { if (w.s <= c) k = j; }); return k; }
+function duracao(seg, j, rate) { return Math.max(150, (seg.ws[j].e - seg.ws[j].s + 1) * 65 / rate); }
+function simular(seg, rate, g, decorrido) {
+  let i = 0, acc = 0;
+  while (i < seg.ws.length - 1 && acc + duracao(seg, i, rate) <= decorrido) { acc += duracao(seg, i, rate); i++; }
+  const passo = () => {
+    if (g !== geracao || i >= seg.ws.length) return;
+    marcar(seg, i);
+    const d = duracao(seg, i, rate); i++;
+    timers.push(setTimeout(passo, d));
+  };
+  passo();
+}
 function falar(lista) {
   if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
-  speechSynthesis.cancel();
-  setTimeout(() => lista.forEach(p => {
-    const lang = p.l === 'en' ? 'en-US' : 'pt-BR';
-    const u = new SpeechSynthesisUtterance(p.t.replace(/_{2,}/g, p.l === 'en' ? ' blank ' : ' lacuna '));
-    u.lang = lang; u.rate = p.l === 'en' ? .85 : 1;
-    const v = voz(lang); if (v) u.voice = v;
-    speechSynthesis.speak(u);
-  }), 60);
+  speechSynthesis.cancel(); limpar();
+  const g = ++geracao;
+  setTimeout(() => {
+    if (g !== geracao) return;
+    lista.forEach(seg => {
+      const lang = seg.l === 'en' ? 'en-US' : 'pt-BR', rate = seg.l === 'en' ? .85 : 1;
+      const u = new SpeechSynthesisUtterance(seg.ws ? seg.t : seg.t.replace(/_{2,}/g, seg.l === 'en' ? ' blank ' : ' lacuna '));
+      u.lang = lang; u.rate = rate;
+      const v = voz(lang); if (v) u.voice = v;
+      u.onstart = () => {
+        if (g !== geracao) return;
+        zerar(); seg.got = false; marcar(seg, 0);
+        if (seg.ws && seg.ws.length > 1) timers.push(setTimeout(() => { if (!seg.got && g === geracao) simular(seg, rate, g, 450); }, 450));
+      };
+      u.onboundary = e => {
+        if (g !== geracao || !seg.ws || !seg.ws.length || (e.name && e.name !== 'word')) return;
+        seg.got = true; zerar();
+        marcar(seg, seg.exato ? indiceExato(seg, e.charIndex) : Math.floor(e.charIndex / Math.max(1, seg.t.length) * seg.ws.length));
+      };
+      u.onend = u.onerror = () => { if (g !== geracao) return; zerar(); if (seg === lista[lista.length - 1]) limpar(); };
+      speechSynthesis.speak(u);
+    });
+  }, 60);
 }
-const parar = () => window.speechSynthesis && speechSynthesis.cancel();
+function parar() { geracao++; limpar(); if (window.speechSynthesis) speechSynthesis.cancel(); }
 const botao = (txt, fn, cls) => { const b = el('button', txt, cls === undefined ? 'sec' : cls); b.onclick = fn; return b; };
 
 let atv; const resp = [];
@@ -119,21 +177,29 @@ function montar() {
 }
 
 function explicar(q, i) {
-  const box = $('expBox'), letras = Object.keys(q.alternativas);
+  const box = $('expBox'), letras = Object.keys(q.alternativas), fala = [];
+  const um = (elem, t) => ({ t, l: 'pt', ws: [{ el: elem, s: 0, e: 1 }], exato: false });
   box.replaceChildren(el('h2', 'Questão ' + (i + 1) + ' · explicação'));
-  const tr = el('p'); tr.append(rico(q.traducao));
-  const ex = el('p'); ex.append(rico(q.explicacao_pt));
-  box.append(el('h4', 'Tradução'), tr, el('h4', 'Explicação'), ex, el('h4', 'Por que cada alternativa'));
+  const hTr = el('h4', 'Tradução'), hEx = el('h4', 'Explicação'), hAl = el('h4', 'Por que cada alternativa');
+  const tr = el('p'), ex = el('p'), rt = ricoSeg(q.traducao);
+  tr.append(rt.frag);
+  box.append(hTr, tr, hEx, ex, hAl);
+  fala.push(um(hTr, 'Tradução.'), ...rt.segs);
+  const expl = String(q.explicacao_pt || ''), pr = /\s*Pronúncia:[\s\S]*$/, m = expl.match(pr);
+  fala.push(um(hEx, 'Explicação.'));
+  if (q.audio_en && m) {
+    const re = ricoSeg(expl.replace(pr, '')), rp = ricoSeg(m[0]), pw = rp.segs[0] ? rp.segs[0].ws : [];
+    ex.append(re.frag, rp.frag);
+    fala.push(...re.segs, { t: 'Pronúncia.', l: 'pt', ws: pw.slice(0, 1), exato: false }, { t: q.audio_en, l: 'en', ws: pw.slice(1), exato: false });
+  } else {
+    const re = ricoSeg(expl); ex.append(re.frag); fala.push(...re.segs);
+  }
   letras.forEach(l => {
-    const d = el('div', '', 'alt' + (l === q.correta ? ' ok' : ''));
-    d.append(el('b', l + ') ' + q.alternativas[l]), el('br'), rico(q.explicacoes[l]));
-    box.append(d);
+    const d = el('div', '', 'alt' + (l === q.correta ? ' ok' : '')), lab = el('span', l + ')', 'w'), b = el('b'), re = ricoSeg(q.explicacoes[l]);
+    b.append(lab, document.createTextNode(' ' + q.alternativas[l]));
+    d.append(b, el('br'), re.frag); box.append(d);
+    fala.push(um(lab, 'Alternativa ' + l + '.'), ...re.segs);
   });
-  const pron = /\s*Pronúncia:[\s\S]*$/, expl = String(q.explicacao_pt || '');
-  const fala = [{ t: 'Tradução.', l: 'pt' }, ...partes(q.traducao)];
-  if (q.audio_en) fala.push(...partes(expl.replace(pron, '')), { t: 'Pronúncia.', l: 'pt' }, { t: q.audio_en, l: 'en' });
-  else fala.push(...partes(expl));
-  letras.forEach(l => fala.push({ t: 'Alternativa ' + l + '.', l: 'pt' }, ...partes(q.explicacoes[l])));
   box.append(botao('🗣️ Ouvir explicação', () => falar(fala)));
   if (q.audio_en) box.append(botao('🔊 Ouvir em inglês', () => falar([{ t: q.audio_en, l: 'en' }])));
   box.append(botao('⏹ Parar', parar), botao('Fechar', fechar, ''));
