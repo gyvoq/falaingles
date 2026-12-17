@@ -5,6 +5,9 @@ const TOKEN_DB = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API
 const MAX_TENTATIVAS = 5;
 const JANELA = 900;
 const SESSAO = 8 * 60 * 60;
+const MAX_ENVIOS = 30;        // envios de resultado por IP na janela (sala de aula divide o mesmo IP)
+const JANELA_ENVIO = 600;     // 10 min
+const MAX_RESULTADOS = 500;   // por atividade
 
 async function redis(...cmd) {
   const r = await fetch(URL_DB, {
@@ -29,6 +32,13 @@ function ipDe(req) {
   const xf = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   return xf || req.headers['x-real-ip'] || 'desconhecido';
 }
+
+async function ehAdmin(req) {
+  const token = String(req.headers['x-token'] || '');
+  return /^[a-f0-9]{64}$/.test(token) && (await redis('EXISTS', 'sess:' + hex(token))) === 1;
+}
+
+const CODIGO_OK = c => /^[a-z0-9]{5}$/.test(c);
 
 function validar(a) {
   if (!a || typeof a !== 'object') throw new Error('JSON inválido.');
@@ -76,22 +86,61 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ token });
     }
 
-    if (req.method === 'GET' && codigo) {
+    if (req.method === 'POST' && req.query.acao === 'resultado') {
+      if (!CODIGO_OK(codigo)) return res.status(400).json({ erro: 'Código inválido.' });
+      const chave = 'rs:' + hex(ipDe(req));
+      const n = await redis('INCR', chave);
+      if (n === 1) await redis('EXPIRE', chave, JANELA_ENVIO);
+      if (n > MAX_ENVIOS) return res.status(429).json({ erro: 'Muitos envios. Aguarde alguns minutos.' });
+
+      const rawAtv = await redis('GET', 'atv:' + codigo);
+      if (!rawAtv) return res.status(404).json({ erro: 'Atividade não encontrada.' });
+      const atv = JSON.parse(rawAtv);
+
+      const b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+      const nome = String(b.nome || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+      if (!nome) return res.status(400).json({ erro: 'Digite seu nome.' });
+
+      const r = b.respostas;
+      const okResp = Array.isArray(r) && r.length === atv.questoes.length &&
+        atv.questoes.every((q, i) => typeof r[i] === 'string' && Object.keys(q.alternativas).includes(r[i]));
+      if (!okResp) return res.status(400).json({ erro: 'Respostas inválidas.' });
+
+      if ((await redis('HLEN', 'res:' + codigo)) >= MAX_RESULTADOS)
+        return res.status(400).json({ erro: 'Limite de resultados dessa atividade atingido.' });
+
+      // a nota é calculada aqui no servidor, não vem do navegador
+      const certas = atv.questoes.filter((q, i) => r[i] === q.correta).length;
+      const id = crypto.randomBytes(6).toString('hex');
+      await redis('HSET', 'res:' + codigo, id,
+        JSON.stringify({ id, nome, em: Date.now(), certas, total: atv.questoes.length, respostas: r }));
+      return res.status(200).json({ ok: true, certas, total: atv.questoes.length });
+    }
+
+    if (req.method === 'GET' && codigo && !req.query.acao) {
       const raw = await redis('GET', 'atv:' + codigo);
       if (!raw) return res.status(404).json({ erro: 'Atividade não encontrada.' });
       return res.status(200).json(JSON.parse(raw));
     }
 
-    const token = String(req.headers['x-token'] || '');
-    const admin = /^[a-f0-9]{64}$/.test(token) && (await redis('EXISTS', 'sess:' + hex(token))) === 1;
-    if (!admin) return res.status(401).json({ erro: 'Sessão expirada. Entre novamente.' });
+    if (!(await ehAdmin(req))) return res.status(401).json({ erro: 'Sessão expirada. Entre novamente.' });
+
+    if (req.method === 'GET' && req.query.acao === 'resultados') {
+      if (!CODIGO_OK(codigo)) return res.status(400).json({ erro: 'Código inválido.' });
+      const flat = (await redis('HGETALL', 'res:' + codigo)) || [];
+      const vals = Array.isArray(flat) ? flat.filter((_, i) => i % 2 === 1) : Object.values(flat);
+      const out = [];
+      for (const v of vals) { try { out.push(JSON.parse(v)); } catch { /* ignora registro quebrado */ } }
+      out.sort((a, b) => b.em - a.em);
+      return res.status(200).json(out);
+    }
 
     if (req.method === 'GET') {
       const codigos = (await redis('SMEMBERS', 'atvs')) || [];
       const lista = [];
       for (const c of codigos) {
         const raw = await redis('GET', 'atv:' + c);
-        if (raw) lista.push(JSON.parse(raw));
+        if (raw) lista.push({ ...JSON.parse(raw), resultados: await redis('HLEN', 'res:' + c) });
       }
       return res.status(200).json(lista);
     }
@@ -112,8 +161,19 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === 'DELETE') {
-      if (!codigo) return res.status(400).json({ erro: 'Falta o código.' });
+      if (!CODIGO_OK(codigo)) return res.status(400).json({ erro: 'Falta o código.' });
+      if (req.query.acao === 'resultado') {
+        const id = String(req.query.id || '');
+        if (!/^[a-f0-9]{12}$/.test(id)) return res.status(400).json({ erro: 'ID inválido.' });
+        await redis('HDEL', 'res:' + codigo, id);
+        return res.status(200).json({ ok: true });
+      }
+      if (req.query.acao === 'resultados') {
+        await redis('DEL', 'res:' + codigo);
+        return res.status(200).json({ ok: true });
+      }
       await redis('DEL', 'atv:' + codigo);
+      await redis('DEL', 'res:' + codigo);
       await redis('SREM', 'atvs', codigo);
       return res.status(200).json({ ok: true });
     }
