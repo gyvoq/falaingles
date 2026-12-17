@@ -90,7 +90,7 @@ function ricoSeg(t) {
   return { frag, segs };
 }
 
-let geracao = 0, timers = [], marcado = null;
+let geracao = 0, timers = [], marcado = null, falas = [];
 function zerar() { timers.forEach(clearTimeout); timers = []; }
 function limpar() { zerar(); if (marcado) { marcado.classList.remove('on'); marcado = null; } }
 function marcar(seg, i) {
@@ -116,10 +116,13 @@ function simular(seg, rate, g, decorrido) {
 }
 function falar(lista) {
   if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
+  const ocupado = speechSynthesis.speaking || speechSynthesis.pending;
   speechSynthesis.cancel(); limpar();
   const g = ++geracao;
-  setTimeout(() => {
+  const tocar = () => {
     if (g !== geracao) return;
+    speechSynthesis.resume();
+    falas = []; // guarda as falas para o Safari não descartá-las antes dos eventos
     lista.forEach(seg => {
       const lang = seg.l === 'en' ? 'en-US' : 'pt-BR', rate = seg.l === 'en' ? .85 : 1;
       const u = new SpeechSynthesisUtterance(seg.ws ? seg.t : seg.t.replace(/_{2,}/g, seg.l === 'en' ? ' blank ' : ' lacuna '));
@@ -136,9 +139,13 @@ function falar(lista) {
         marcar(seg, seg.exato ? indiceExato(seg, e.charIndex) : Math.floor(e.charIndex / Math.max(1, seg.t.length) * seg.ws.length));
       };
       u.onend = u.onerror = () => { if (g !== geracao) return; zerar(); if (seg === lista[lista.length - 1]) limpar(); };
+      falas.push(u);
       speechSynthesis.speak(u);
     });
-  }, 60);
+  };
+  // iPhone: a primeira fala precisa sair direto do toque, sem setTimeout.
+  // A pausa só é usada para interromper uma fala que já estava tocando.
+  if (ocupado) setTimeout(tocar, 60); else tocar();
 }
 function parar() { geracao++; limpar(); if (window.speechSynthesis) speechSynthesis.cancel(); }
 const botao = (txt, fn, cls) => { const b = el('button', txt, cls === undefined ? 'sec' : cls); b.onclick = fn; return b; };
