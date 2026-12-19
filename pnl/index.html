@@ -69,7 +69,10 @@ const M={"MSG 1": "Oi tudo bem? Meu nome é Felipe. Vi um comentário seu em um 
 /* ===== Armazenamento redundante: localStorage + IndexedDB + window.name =====
    Se um falhar (modo privado, navegador embutido, etc.), os outros seguram. */
 const SK=n=>'leads_quentes_vistos_c'+n;
-let cur=0,V={},idb=null,okLS=false,okDB=false;
+let cur=0,V={},idb=null,okLS=false,okDB=false,okSrv=false;
+const API='/api/vistos';
+async function srvGet(){try{const r=await fetch(API+'?c='+cur,{cache:'no-store'});if(!r.ok){okSrv=false;return null}const d=await r.json();okSrv=true;return d.vistos||[]}catch(e){okSrv=false;return null}}
+function srvSet(us,on){try{fetch(API+'?c='+cur,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({us,on}),keepalive:true}).then(r=>{okSrv=r.ok;status()}).catch(()=>{okSrv=false;status()})}catch(e){okSrv=false}}
 
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return localStorage.getItem(k)!==null}catch(e){return false}}
@@ -94,7 +97,9 @@ async function load(){
   if(!idb)idb=await dbOpen();
   const a=lsGet(k),b=wnGet(k),c=await dbGet(k);
   V=Object.assign({},a,b,c);
-  if(cur===1)SEED1.forEach(u=>V[u]=1);
+  const srv=await srvGet();
+  if(srv){const S=new Set(srv);srv.forEach(u=>V[u]=1);const mine=Object.keys(V).filter(u=>!S.has(u));if(mine.length)srvSet(mine,true)}
+  if(cur===1)SEED1.forEach(u=>V['@'+u]=1);
   okLS=lsSet(k,V);okDB=idb?await dbSet(k,V):false;wnSet(k,V);
   status();
 }
@@ -106,7 +111,8 @@ function sv(){
 }
 function status(){
   const s=$('st');
-  if(okLS||okDB){s.className='';s.textContent='💾 Progresso salvo neste aparelho'}
+  if(okSrv){s.className='';s.textContent='☁ Progresso salvo na nuvem'}
+  else if(okLS||okDB){s.className='warn';s.textContent='💾 Salvo só neste aparelho (sem nuvem). Abra pelo link do site, não pelo arquivo.'}
   else{s.className='warn';s.textContent='⚠ Este navegador não está salvando. Abra o arquivo no Chrome/Safari (fora de apps como WhatsApp/Drive) ou saia do modo anônimo.'}
 }
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
@@ -117,7 +123,7 @@ function cp(s){
 }
 function setVis(u,on){
   if(on)V[u]=1;else delete V[u];
-  sv();
+  sv();srvSet([u],on);
 }
 $('l').addEventListener('click',e=>{
   const v=e.target.closest('button[data-v]');
