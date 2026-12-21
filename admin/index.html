@@ -26,6 +26,9 @@ button:disabled{opacity:.7;cursor:wait}
 .res{border-top:1px solid var(--line);padding:10px 0}.topo{margin-bottom:4px}.muted{color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.chip{font-size:13px;padding:2px 8px;border-radius:99px;background:#e3f6ec}.chip.bad{background:#fde8e6}
 .mini{padding:6px 10px;font-size:14px}.resbox{margin-top:10px}
+#editor{position:fixed;inset:0;background:#0008;display:flex;justify-content:center;padding:12px;z-index:40}
+#editor .box{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:720px;display:flex;flex-direction:column}
+#json{flex:1;min-height:0;width:100%;margin:10px 0;padding:10px;border:2px solid var(--line);border-radius:10px;font:13px/1.45 ui-monospace,Consolas,monospace;resize:none}
 </style></head><body><main>
 <h1>Painel do professor</h1>
 <form class="card" id="login" novalidate><input id="senha" type="password" placeholder="Senha"><button>Entrar</button></form>
@@ -34,6 +37,7 @@ button:disabled{opacity:.7;cursor:wait}
 <div class="card"><b>Importar JSON</b><p>Envie um arquivo JSON para publicar uma nova atividade. Para atualizar uma atividade já publicada, mantenha o campo "codigo" no arquivo.</p><label class="upload" id="up" for="arquivo">📁 Escolher arquivo JSON</label><input type="file" id="arquivo" accept=".json,application/json"></div>
 <div id="carregando" hidden><span class="spin"></span></div>
 <div id="lista"></div>
+<div id="editor" hidden><div class="box"><b id="etitulo"></b><textarea id="json" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON da atividade"></textarea><div><button id="salvar">Salvar</button><button id="cancelar" class="sec">Cancelar</button></div></div></div>
 </div>
 <p id="aviso" role="status"></p>
 </main>
@@ -59,7 +63,8 @@ const avisar = (t, tipo = 'erro') => {
   const d = el('div', t, 'toast ' + tipo); $('toasts').append(d);
   setTimeout(() => d.remove(), 4000);
 };
-const confirmar = txt => new Promise(ok => {
+const confirmar = (txt, rotulo = 'Excluir') => new Promise(ok => {
+  $('msim').textContent = rotulo;
   $('mtxt').textContent = txt; $('modal').hidden = false;
   const fim = v => { $('modal').hidden = true; ok(v); };
   $('msim').onclick = () => fim(true); $('mnao').onclick = () => fim(false);
@@ -99,6 +104,29 @@ async function listarResultados(a, box) {
   }, 'del mini'));
 }
 
+let editando = '', original = '';
+function editar(a) {
+  const { resultados, ...atividade } = a; // "resultados" é só a contagem da lista
+  editando = a.codigo;
+  original = JSON.stringify(atividade, null, 2);
+  $('etitulo').textContent = 'Editando ' + a.codigo.toUpperCase();
+  $('json').value = original;
+  $('editor').hidden = false;
+  $('json').scrollTop = 0;
+}
+$('cancelar').onclick = async () => {
+  if ($('json').value !== original && !await confirmar('Descartar as alterações?', 'Descartar')) return;
+  $('editor').hidden = true;
+};
+$('salvar').onclick = () => carregandoBtn($('salvar'), async () => {
+  const a = JSON.parse($('json').value);
+  if (a && typeof a === 'object') a.codigo = editando; // mantém sempre o mesmo link
+  await api('POST', '', JSON.stringify(a));
+  $('editor').hidden = true;
+  avisar('Alterações salvas!', 'ok');
+  await carregar();
+}).catch(x => avisar(x instanceof SyntaxError ? 'JSON inválido: ' + x.message : x.message));
+
 async function carregar() {
   $('carregando').hidden = false;
   let lista;
@@ -116,7 +144,7 @@ async function carregar() {
       if (!await confirmar('Excluir a atividade inteira (e os resultados dela)?')) return;
       await api('DELETE', '?codigo=' + a.codigo); abertos.delete(a.codigo); await carregar();
     }, 'del');
-    c.append(el('h3', a.titulo), l, el('br'), ver, exc, box);
+    c.append(el('h3', a.titulo), l, el('br'), ver, botao('Editar JSON', () => editar(a), 'sec'), exc, box);
     if (abertos.has(a.codigo)) pendentes.push(listarResultados(a, box));
     return c;
   }));
