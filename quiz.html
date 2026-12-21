@@ -57,7 +57,7 @@ if (window.speechSynthesis) {
   const ler = () => { vozes = speechSynthesis.getVoices(); };
   ler(); speechSynthesis.onvoiceschanged = ler;
 }
-const MASC = /daniel|thomas|david|mark|antonio|antônio|felipe|ricardo|fred|alex\b|guy|christopher|eric|roger|george|james|ryan|brian|jorge|reed|rocko|male|masculin/i;
+const MASC = /daniel|thomas|david|mark|antonio|antônio|felipe|ricardo|fred|alex\b|guy|christopher|eric|roger|george|james|ryan|brian|jorge|reed|rocko|\bmale|masculin/i;
 const FEM = /luciana|francisca|maria|fernanda|vit[oó]ria|camila|thalita|google portugu|samantha|zira|aria|jenny|ava\b|allison|susan|joanna|karen|serena|moira|tessa|michelle|emma|google us english|female|feminin/i;
 function voz(lang) {
   const base = lang.slice(0, 2);
@@ -126,6 +126,7 @@ function falar(todas) {
   if (ocupado) speechSynthesis.cancel();
   limpar();
   const g = ++geracao;
+  if (!vozes.length) vozes = speechSynthesis.getVoices();
   const tocar = () => {
     if (g !== geracao) return;
     speechSynthesis.resume();
@@ -137,7 +138,7 @@ function falar(todas) {
       const off = inicio(seg.t), limpo = seg.t.slice(off);
       const u = new SpeechSynthesisUtterance(limpo.replace(/_+/g, seg.l === 'en' ? ' blank ' : ' lacuna ').replace(/\s+([.,!?;:])/g, '$1'));
       u.lang = lang; u.rate = rate;
-      const v = IOS ? null : voz(lang); if (v) u.voice = v; // no iPhone, o sistema escolhe a voz pelo idioma
+      const v = voz(lang); if (v) u.voice = v; // voz feminina do idioma, também no iPhone
       u.onstart = () => {
         if (g !== geracao) return;
         zerar(); seg.got = false; marcar(seg, 0);
@@ -196,7 +197,8 @@ function montar() {
     const fb = el('p', '', 'fb'), ver = botao('📖 Ver explicação detalhada', () => explicar(q, i));
     ver.hidden = true;
     for (const l of letras) {
-      const b = ops[l] = el('button', l + ') ' + q.alternativas[l], 'op');
+      const b = ops[l] = el('button', l + ') ', 'op');
+      b.append(rico(q.alternativas[l]));
       b.onclick = () => {
         if (resp[i]) return;
         resp[i] = l;
@@ -234,7 +236,7 @@ function explicar(q, i) {
   }
   letras.forEach(l => {
     const d = el('div', '', 'alt' + (l === q.correta ? ' ok' : '')), lab = el('span', l + ')', 'w'), b = el('b'), re = ricoSeg(q.explicacoes[l]);
-    b.append(lab, document.createTextNode(' ' + q.alternativas[l]));
+    b.append(lab, ' ', rico(q.alternativas[l]));
     d.append(b, el('br'), re.frag); box.append(d);
     fala.push(um(lab, 'Alternativa ' + l + '.'), ...re.segs);
   });
