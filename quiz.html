@@ -184,6 +184,11 @@ function restaurar() {
   });
 }
 fetch('/api/atividade?codigo=' + encodeURIComponent(cod)).then(async r => {
+  // código que não existe: mostra a mesma 404 do resto do site
+  if (r.status === 404) {
+    document.documentElement.innerHTML = await (await fetch('/404.html')).text();
+    return;
+  }
   const d = await r.json();
   if (!r.ok) throw new Error(d.erro);
   atv = d; $('titulo').textContent = d.titulo; montar(); restaurar(); $('bar').hidden = false; placar();
