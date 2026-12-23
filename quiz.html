@@ -166,11 +166,22 @@ function falarNavegador(todas) {
 }
 // voz neural gerada em /api/tts; se falhar, usa a voz do navegador
 const audio = new Audio();
+// baixa os trechos antes, para não haver pausa na troca de voz
+const baixados = new Map();
+const urlDe = seg => '/api/tts?l=' + seg.l + '&t=' + encodeURIComponent(seg.t.slice(inicio(seg.t)).replace(/_+/g, seg.l === 'en' ? ' blank ' : ' lacuna '));
+function baixar(url) {
+  if (!baixados.has(url)) baixados.set(url, fetch(url)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(b => URL.createObjectURL(b))
+    .catch(() => { baixados.delete(url); return url; }));
+  return baixados.get(url);
+}
 function falar(todas) {
   const lista = todas.filter(seg => /[\p{L}\p{N}]/u.test(seg.t));
   parar();
   const g = geracao;
-  const tocar = n => {
+  const prontos = lista.map((seg, i) => i ? baixar(urlDe(seg)) : null);
+  const tocar = async n => {
     if (g !== geracao) return;
     const seg = lista[n];
     if (!seg) return limpar();
@@ -180,7 +191,9 @@ function falar(todas) {
       falhou = true;
       falarNavegador(lista.slice(n));
     };
-    const texto = seg.t.slice(inicio(seg.t)).replace(/_+/g, seg.l === 'en' ? ' blank ' : ' lacuna ');
+    // o primeiro sai direto no toque (exigência do iPhone)
+    const src = n ? await prontos[n] : urlDe(seg);
+    if (g !== geracao) return;
     audio.onerror = reserva;
     audio.onended = () => tocar(n + 1);
     audio.ontimeupdate = () => {
@@ -188,7 +201,7 @@ function falar(todas) {
       const c = audio.currentTime / audio.duration * seg.t.length;
       marcar(seg, indiceExato(seg, c));
     };
-    audio.src = '/api/tts?l=' + seg.l + '&t=' + encodeURIComponent(texto);
+    audio.src = src;
     audio.playbackRate = seg.l === 'en' ? .85 : 1;
     const p = audio.play();
     if (p) p.catch(e => { if (e.name !== 'AbortError') reserva(); });
