@@ -119,7 +119,7 @@ function simular(seg, rate, g, decorrido) {
 }
 // tira a pontuação do começo e ignora trechos sem palavras, para a voz não ler "ponto"
 const inicio = t => t.match(/^[^\p{L}\p{N}_]*/u)[0].length;
-function falar(todas) {
+function falarNavegador(todas) {
   const lista = todas.filter(seg => /[\p{L}\p{N}_]/u.test(seg.t));
   if (!window.speechSynthesis) return toast('Seu navegador não tem áudio de voz.');
   const ocupado = speechSynthesis.speaking || speechSynthesis.pending;
@@ -164,7 +164,38 @@ function falar(todas) {
   // A pausa só é usada para interromper uma fala que já estava tocando.
   if (ocupado) setTimeout(tocar, 60); else tocar();
 }
-function parar() { geracao++; limpar(); if (window.speechSynthesis) speechSynthesis.cancel(); }
+// voz neural gerada em /api/tts; se falhar, usa a voz do navegador
+const audio = new Audio();
+function falar(todas) {
+  const lista = todas.filter(seg => /[\p{L}\p{N}]/u.test(seg.t));
+  parar();
+  const g = geracao;
+  const tocar = n => {
+    if (g !== geracao) return;
+    const seg = lista[n];
+    if (!seg) return limpar();
+    let falhou = false;
+    const reserva = () => {
+      if (falhou || g !== geracao) return;
+      falhou = true;
+      falarNavegador(lista.slice(n));
+    };
+    const texto = seg.t.slice(inicio(seg.t)).replace(/_+/g, seg.l === 'en' ? ' blank ' : ' lacuna ');
+    audio.onerror = reserva;
+    audio.onended = () => tocar(n + 1);
+    audio.ontimeupdate = () => {
+      if (g !== geracao || !seg.ws || !seg.ws.length || !isFinite(audio.duration)) return;
+      const c = audio.currentTime / audio.duration * seg.t.length;
+      marcar(seg, indiceExato(seg, c));
+    };
+    audio.src = '/api/tts?l=' + seg.l + '&t=' + encodeURIComponent(texto);
+    audio.playbackRate = seg.l === 'en' ? .85 : 1;
+    const p = audio.play();
+    if (p) p.catch(e => { if (e.name !== 'AbortError') reserva(); });
+  };
+  tocar(0);
+}
+function parar() { geracao++; limpar(); audio.onerror = audio.onended = audio.ontimeupdate = null; audio.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); }
 const botao = (txt, fn, cls) => { const b = el('button', txt, cls === undefined ? 'sec' : cls); b.onclick = fn; return b; };
 
 let atv, enviado = false; const resp = [];
