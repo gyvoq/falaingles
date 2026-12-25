@@ -64,7 +64,8 @@ async function api(method, query = '', body, pw) {
   return d;
 }
 const avisar = (t, tipo = 'erro') => {
-  const d = el('div', t, 'toast ' + tipo); $('toasts').append(d);
+  const d = el('div', t, 'toast ' + tipo); [...$('toasts').children].forEach(o => { if (o.textContent === t) o.remove(); }); // não repete o mesmo aviso
+  $('toasts').append(d);
   setTimeout(() => d.remove(), 4000);
 };
 const confirmar = (txt, rotulo = 'Excluir') => new Promise(ok => {
