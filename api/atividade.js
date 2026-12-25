@@ -137,12 +137,24 @@ module.exports = async function handler(req, res) {
 
     if (req.method === 'GET') {
       const codigos = (await redis('SMEMBERS', 'atvs')) || [];
+      // segue a ordem escolhida no painel; atividades novas vão para o fim
+      const ordem = JSON.parse((await redis('GET', 'ordem')) || '[]');
+      const pos = c => (ordem.includes(c) ? ordem.indexOf(c) : ordem.length);
+      codigos.sort((a, b) => pos(a) - pos(b));
       const lista = [];
       for (const c of codigos) {
         const raw = await redis('GET', 'atv:' + c);
         if (raw) lista.push({ ...JSON.parse(raw), resultados: await redis('HLEN', 'res:' + c) });
       }
       return res.status(200).json(lista);
+    }
+
+    if (req.method === 'POST' && req.query.acao === 'ordem') {
+      const b = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
+      if (!Array.isArray(b.ordem) || !b.ordem.every(c => typeof c === 'string' && CODIGO_OK(c)))
+        return res.status(400).json({ erro: 'Ordem inválida.' });
+      await redis('SET', 'ordem', JSON.stringify(b.ordem));
+      return res.status(200).json({ ok: true });
     }
 
     if (req.method === 'POST') {
