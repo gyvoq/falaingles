@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="robots" content="noindex"><title>Painel do professor</title>
+<meta name="robots" content="noindex"><title>Admin</title>
 <style>
 :root{--bg:#f7f8fb;--ink:#1b2433;--muted:#5b6577;--blue:#1f5fbf;--soft:#e8eefc;--line:#dfe4ee}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
@@ -9,7 +9,11 @@ main{max-width:720px;margin:auto;padding:20px 16px 90px}h1{font-family:Georgia,s
 button,.btn,input{font:inherit;border-radius:10px;padding:10px 14px}input{border:2px solid var(--line);width:100%;margin-bottom:10px;font-size:16px}
 button,.btn{border:0;background:var(--blue);color:#fff;font-weight:700;cursor:pointer;display:inline-block;margin:4px 4px 0 0;text-decoration:none}
 .sec{background:var(--soft);color:var(--blue)}[hidden]{display:none!important}
-.del{background:#c8372d}li{margin-bottom:10px}
+.del{background:#c8372d}
+#atualizar{margin-bottom:16px}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:12px}.cab h3{margin:8px 0}
+.alca{background:transparent;color:var(--muted);font-size:22px;margin:0;min-width:44px;cursor:grab;touch-action:none;user-select:none}
+.arrastando{outline:2px dashed var(--blue);box-shadow:0 10px 28px #141e3c33}.arrastando .alca{cursor:grabbing}li{margin-bottom:10px}
 button:disabled{opacity:.7;cursor:wait}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:g .7s linear infinite;vertical-align:-2px;margin:0}
 @keyframes g{to{transform:rotate(360deg)}}
@@ -30,11 +34,11 @@ button:disabled{opacity:.7;cursor:wait}
 #editor .box{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:720px;display:flex;flex-direction:column}
 #json{flex:1;min-height:0;width:100%;margin:10px 0;padding:10px;border:2px solid var(--line);border-radius:10px;font:16px/1.45 ui-monospace,Consolas,monospace;resize:none}
 </style></head><body><main>
-<h1>Painel do professor</h1>
+<h1>Admin</h1>
 <form class="card" id="login" novalidate><input id="senha" type="password" placeholder="Senha"><button>Entrar</button></form>
 <div id="painel" hidden>
-<button class="sec" id="atualizar">↻ Atualizar</button>
-<div class="card"><b>Importar JSON</b><p>Envie um arquivo JSON para publicar uma nova atividade. Para atualizar uma atividade já publicada, mantenha o campo "codigo" no arquivo.</p><label class="upload" id="up" for="arquivo">📁 Escolher arquivo JSON</label><input type="file" id="arquivo" accept=".json,application/json"></div>
+<button class="sec" id="atualizar">Atualizar</button>
+<div class="card"><b>Importar JSON</b><p>Envie um arquivo JSON para publicar uma atividade nova. Para atualizar uma já publicada, inclua o <code>"codigo"</code> dela: o conteúdo é substituído, o link continua o mesmo e os resultados antigos são mantidos.</p><label class="upload" id="up" for="arquivo">📁 Escolher arquivo JSON</label><input type="file" id="arquivo" accept=".json,application/json"></div>
 <div id="carregando" hidden><span class="spin"></span></div>
 <div id="lista"></div>
 <div id="editor" hidden><div class="box"><b id="etitulo"></b><textarea id="json" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON da atividade"></textarea><div><button id="salvar">Salvar</button><button id="cancelar" class="sec">Cancelar</button></div></div></div>
@@ -127,6 +131,57 @@ $('salvar').onclick = () => carregandoBtn($('salvar'), async () => {
   await carregar();
 }).catch(x => avisar(x instanceof SyntaxError ? 'JSON inválido: ' + x.message : x.message));
 
+const codigosNaTela = () => [...$('lista').children].map(c => c.dataset.codigo);
+let salvando = Promise.resolve(); // grava uma ordem por vez, na sequência em que foi feita
+function salvarOrdem() {
+  const body = JSON.stringify({ ordem: codigosNaTela() });
+  salvando = salvando.then(() => api('POST', '?acao=ordem', body))
+    .then(() => avisar('Ordem salva!', 'ok'))
+    .catch(e => { avisar(e.message); return carregar().catch(() => {}); });
+}
+function alcaDeArrastar(card, titulo) {
+  const alca = el('button', '⠿', 'alca');
+  alca.type = 'button';
+  alca.title = 'Arraste para reordenar';
+  alca.setAttribute('aria-label', 'Reordenar ' + titulo + ' (arraste ou use as setas)');
+  alca.onpointerdown = e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const antes = codigosNaTela().join();
+    card.classList.add('arrastando');
+    const mover = ev => {
+      const prox = [...$('lista').children].find(o => {
+        const r = o.getBoundingClientRect();
+        return o !== card && ev.clientY < r.top + r.height / 2;
+      }) || null;
+      if (card.nextElementSibling !== prox) $('lista').insertBefore(card, prox);
+      if (ev.clientY < 70) scrollBy(0, -14);
+      else if (ev.clientY > innerHeight - 70) scrollBy(0, 14);
+    };
+    const soltar = () => {
+      removeEventListener('pointermove', mover);
+      removeEventListener('pointerup', soltar);
+      removeEventListener('pointercancel', soltar);
+      card.classList.remove('arrastando');
+      if (codigosNaTela().join() !== antes) salvarOrdem();
+    };
+    addEventListener('pointermove', mover);
+    addEventListener('pointerup', soltar);
+    addEventListener('pointercancel', soltar);
+  };
+  alca.onkeydown = e => {
+    const cima = e.key === 'ArrowUp';
+    if (!cima && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    const outro = cima ? card.previousElementSibling : card.nextElementSibling;
+    if (!outro) return;
+    $('lista').insertBefore(card, cima ? outro : outro.nextElementSibling);
+    alca.focus();
+    salvarOrdem();
+  };
+  return alca;
+}
+
 async function carregar() {
   $('carregando').hidden = false;
   let lista;
@@ -144,7 +199,10 @@ async function carregar() {
       if (!await confirmar('Excluir a atividade inteira (e os resultados dela)?')) return;
       await api('DELETE', '?codigo=' + a.codigo); abertos.delete(a.codigo); await carregar();
     }, 'del');
-    c.append(el('h3', a.titulo), l, el('br'), ver, botao('Editar JSON', () => editar(a), 'sec'), exc, box);
+    c.dataset.codigo = a.codigo;
+    const cab = el('div', '', 'cab');
+    cab.append(el('h3', a.titulo), alcaDeArrastar(c, a.titulo));
+    c.append(cab, l, el('br'), ver, botao('Editar JSON', () => editar(a), 'sec'), exc, box);
     if (abertos.has(a.codigo)) pendentes.push(listarResultados(a, box));
     return c;
   }));
