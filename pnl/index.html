@@ -1,0 +1,177 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leads quentes – TikTok</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#667085;--bd:#e3e6ea;--ac:#1f6feb;--q:#d92d20}
+@media(prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1d2125;--tx:#e8eaed;--mu:#9aa3ad;--bd:#2d3338;--ac:#5b9dff;--q:#ff6b5e}}
+*{box-sizing:border-box}body{margin:0 auto;font:14px/1.45 Arial,sans-serif;background:var(--bg);color:var(--tx);padding:16px;max-width:760px}
+h1{font-size:20px;margin:4px 0 12px}
+.hide{display:none!important}
+#home{display:flex;flex-direction:column;gap:14px;justify-content:center;min-height:80vh}
+#home h1{text-align:center;margin-bottom:8px}
+.big{font:inherit;font-size:20px;font-weight:bold;border:2px solid var(--ac);background:var(--card);color:var(--ac);border-radius:14px;padding:28px 12px;cursor:pointer}
+.big small{display:block;font-size:12px;font-weight:normal;color:var(--mu);margin-top:4px}
+.big:active{opacity:.6}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.top h1{margin:0}
+#back{font:inherit;font-weight:bold;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:6px 12px;cursor:pointer}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+select{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 10px}
+label{color:var(--mu);display:flex;align-items:center;gap:4px}
+#n{color:var(--mu)}
+#st{font-size:12px;color:var(--mu);margin:-4px 0 10px}
+#st.warn{color:var(--q);font-weight:bold}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:10px;transition:opacity .4s}
+.card.vis{opacity:.35}
+.hd{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.u a{color:var(--ac);text-decoration:none;font-weight:bold}
+.mu{color:var(--mu);font-size:12px}
+.tag{font-size:11px;border-radius:99px;padding:2px 8px;border:1px solid currentColor;color:var(--q)}
+.cm{margin:8px 0 0;padding:8px;border-left:3px solid var(--bd)}
+.bt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.bt button{font:inherit;font-size:12px;font-weight:bold;border:1px solid var(--ac);background:transparent;color:var(--ac);border-radius:8px;padding:6px 12px;cursor:pointer}
+.bt button:active{opacity:.6}
+.bt button.ok{background:var(--ac);color:var(--card)}
+.bt button.vb{border-color:var(--mu);color:var(--mu);margin-left:auto}
+</style></head><body>
+
+<div id="home">
+<h1>Leads quentes – TikTok</h1>
+<button class="big" data-p="1">Celular 1<small id="c1n"></small></button>
+<button class="big" data-p="2">Celular 2<small id="c2n"></small></button>
+</div>
+
+<div id="app" class="hide">
+<div class="top"><button id="back">← Voltar</button><h1 id="ttl"></h1></div>
+<div class="bar"><span id="n"></span>
+<label><input type="checkbox" id="h"> Ocultar já vistos</label>
+<select id="s"><option value="">Todas as contas</option><option value="ingles">Inglês</option><option value="patereck">@patereck</option></select>
+<select id="o"><option value="d">Mais recentes</option><option value="a">Mais antigos</option></select></div>
+<div id="st"></div>
+<div id="l"></div>
+</div>
+
+<script>
+const R=[["rosangelarfl","Manda o contato pra mim por favor?","2026-12-27T19:06:22","p"],["withlovereis","Oiii, me manda também por favor 🙏🏼 😍","2026-12-27T18:59:37","p"],["eoleandrasuellen","qual a forma de contato??","2026-12-27T18:53:15","p"],["julia.valgas","qual é o contato?","2026-12-27T18:48:34","p"],["mari.botelho","eu quero o contato","2026-12-27T18:38:57","p"],["silvamillyyy","Também quero o contato por favor","2026-12-27T18:09:47","p"],["rutesaraivanutri","Quero o contato amg, meu esposo pretende iniciar aulas de inglês em 2027","2026-12-27T16:23:18","p"],["jailma.martins78","Amiga passa o contato","2026-12-27T16:11:01","p"],["thiffanybarbosa_","mulher passa o contato por favor!😭😭","2026-12-27T16:04:47","p"],["_imtata__","Me passa o contato pfv??","2026-12-27T15:16:16","p"],["beatrxzw1","Preciso urgente","2026-12-27T15:15:03","p"],["sousasara_z","Pode me passar o contato dela também por favor?","2026-12-27T15:06:12","p"],["chowzinho2","Me manda o contato?","2026-12-27T14:30:50","p"],["agatha.morares","eu queroo","2026-12-27T14:16:20","p"],["jacquecr_","Me passa o contato?","2026-12-27T14:14:35","p"],["flavia_alvex","quero","2026-12-27T13:34:20","p"],["cassmanenti","Oii me passa o contato dela plis","2026-12-27T13:05:58","p"],["carolbeduschi_","Eu quero kkkkk já sei falar inglês, mas faz 6 anos que não falo, esqueci muitas coisas básicas, alguma dica?","2026-12-27T13:05:57","p"],["kylieteles","Oii manda o contato?","2026-12-27T12:56:35","p"],["pit0040","Me manda pfv","2026-12-27T12:46:23","p"],["jenesaipas888","oii amg, quero… me passa o contato dele?","2026-12-27T12:42:39","p"],["0liveirabeatriz_","Tu jura ? Quero","2026-12-27T12:38:25","p"],["ninguemtecontouhistorias","oii manda o contato por favor","2026-12-27T12:36:45","p"],["almeidaa_pam","eu quero amiga","2026-12-27T12:17:48","p"],["_dressapm","querooo","2026-12-27T12:09:10","p"],["geo6733","amg me manda tbm pleasee","2026-12-27T11:51:54","p"],["jessicarodgs","Ele dá aula online? Para crianças??? Preciso","2026-12-27T11:47:25","p"],["kethelynfrutuoso","Oii me passa o contato por favor 🙏🏻","2026-12-27T11:38:20","p"],["dicasdageo.e","como faço?","2026-12-27T11:35:41","p"],["brunarenata.p","Me envia o ctt 🙏","2026-12-27T11:33:19","p"],["lilianneribeiro87","eu quero","2026-12-27T11:03:23","p"],["ju.helmer","Me manda o contato","2026-12-27T10:54:00","p"],["claislaborges","Me envia o contato, por favor","2026-12-27T10:41:43","p"],["lhyenee","me passa tambem?","2026-12-27T10:31:39","p"],["sgt.pine","me manda o ctt","2026-12-27T10:23:55","p"],["_dayaneob","Quero","2026-12-27T10:17:39","p"],["adryellyqueiroz84","me manda","2026-12-27T10:06:31","p"],["a.naty.barreto","passa o contato divaaaa","2026-12-27T09:30:16","p"],["zlarizzzzz","Eiii eu quero !","2026-12-27T09:27:17","p"],["tacielleoliveira","me manda o contato","2026-12-27T09:04:23","p"],["bruxinha.s","Amg, passa o contato","2026-12-27T08:56:20","p"],["analuiza.zmr","Me manda pfv","2026-12-27T08:54:29","p"],["fran97araujo","Preciso, me manda","2026-12-27T08:23:49","p"],["tatianaalvesmptb","Cadê o contato?","2026-12-27T08:16:56","p"],["lunna_ro.sa","Me passa o contato por favor??","2026-12-27T07:57:40","p"],["eubibicarvalho","Começa por mim ahaha to precisando de uma professora pra janeiro. Vamos conversar, me manda mensagem na dm por favorrrr ! Quero ficar pelo menos nível B2 em 2027","2026-12-27T07:34:15","p"],["flaviadaenergia","Migaaaa tenho interesse como faço?","2026-12-27T06:48:53","p"],["beatrizduartecastor","Consigo pegar o contato dela com você ?","2026-12-27T06:02:10","p"],["terriinha","passa o ctt por favor ?","2026-12-27T02:03:12","p"],["alyce.maciell","Me manda o contato???","2026-12-27T01:34:37","p"],["eumesmaa286","oi! me manda o contato, por favor?","2026-12-27T01:29:32","p"],["beatriz._pl","amiga, me passa o contato","2026-12-27T01:28:55","p"],["maxandrade856","oiii ele ainda tem vagas pra aula?","2026-12-27T01:23:41","p"],["hh3yem","me manda","2026-12-27T01:19:51","p"],["aturocha","eu quero moça, plissss","2026-12-27T00:34:43","p"],["jsssssssssssssssssusu","moça quero tbmm por favor","2026-12-27T00:07:28","p"],["jsklcsta","Amiga passa o contato","2026-12-26T23:53:59","p"],["emillypaiva_tricologista","me mandaa pfvv","2026-12-26T23:41:42","p"],["brinaolivia","Opa eu quero… contato?","2026-12-26T23:38:57","p"],["leilianabotelho","Amiga, já quero","2026-12-26T23:33:43","p"],["mellsd_","me manda pfvr","2026-12-26T22:59:15","p"],["vanessarodrigues9868","me passa","2026-12-26T22:02:58","p"],["skirplat","contato pfrv","2026-12-26T21:41:12","p"],["eubrunafranciele","Pode me passar o contato, por favor? 🌷","2026-12-26T21:30:57","p"],["anekauaneany","Tenho interesse","2026-12-26T21:25:04","p"],["_prifinds","Oiii eu quero o contato 🥹💗","2026-12-26T20:36:16","p"],["rrayfs","cade o contatooo","2026-12-26T20:31:38","p"],["julianahenry03","Oie pode me passar o contato dela??","2026-12-26T20:08:49","p"],["nadiafurtado4","Bia, Me passa o contato","2026-12-26T19:56:10","p"],["luanavitoriatattoo","Me manda pff","2026-12-26T19:17:18","p"],["gegechavesx","moço passa o contatooo","2026-12-26T18:36:39","p"],["bianca_sprouse1","Me manda o contato?","2026-12-26T18:12:26","p"],["daienemagalhaes.advogada","Me passa o contato, pfv.","2026-12-26T15:44:58","p"],["annabeatrix0","Amiga, como funcionam suas aulas? Tenho interesse!","2026-12-26T14:43:51","p"],["kaylind4_","me passa pfvr","2026-12-26T13:20:27","p"],["ariellygms","me passa o contatoo","2026-12-26T12:13:22","p"],["deborxgomes","Estou precisando de um professor para 2027, só tenho o inglês básico e preciso desenvolver principalmente a fala.","2026-12-26T11:55:16","p"],["anagabrielecsb","Querooo","2026-12-26T11:30:18","p"],["danielle_paranhos","Qual contato dela?","2026-12-26T08:09:07","p"],["lolo_pereiraa7","Eu quero, passada","2026-12-26T04:21:27","p"],["kath__lopess","Você dá aula de inglês? Entra em contato cmg","2026-12-26T01:06:11","p"],["claraalmx","Oii, tenho interesse!!","2026-12-25T23:42:54","p"],["gabrielleoliveira_00","Tenho interesse","2026-12-25T14:32:56","p"],["annyversario_","qual o contato??","2026-12-25T12:41:02","p"],["fernandinhafurtad","Tenho interesse","2026-12-25T12:02:48","p"],["laryssaroch_","oi amiga! tenho interesse","2026-12-25T06:35:14","p"]];
+const D=R.map(([u,c,d,s])=>({u:'@'+u,pf:'https://www.tiktok.com/@'+u,c,d,s:s==='i'?'ingles':'patereck'}));
+
+/* Divisão: do total ordenado do mais recente ao mais antigo,
+   os 43 primeiros vão pro Celular 1 e o restante pro Celular 2. */
+const ALL=D.slice().sort((x,y)=>y.d.localeCompare(x.d));
+const HALF=43;
+const P={1:ALL.slice(0,HALF),2:ALL.slice(HALF)};
+
+/* Já enviados no Celular 1 (desvanecidos desde o início) */
+const SEED1=[].map(u=>'@'+u);
+
+const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fd=d=>d.slice(0,10).split('-').reverse().join('/')+(d.length>10?' '+d.slice(11,16):'');
+const M={"MSG 1": "Oi tudo bem? Meu nome é Felipe. Vi um comentário seu em um vídeo de Inglês aqui no TikTok. Peço desculpas por entrar em contato assim do nada, mas gostaria de compartilhar algo muito especial que acredito que possa fazer diferença na sua vida. Prometo não demorar!", "MSG 2": "Oi, tudo bem? Aqui é o Felipe. Vi seu comentário em um vídeo de inglês aqui no TikTok e queria te fazer uma pergunta rápida, posso?", "MSG 3": "Olá, tudo bem? Aqui é o Felipe! Vi que você comentou em um vídeo de inglês no TikTok e fiquei com vontade de te explicar uma coisa que pode te ajudar bastante. Posso te contar rapidinho?", "CMNT 1": "Te mandei uma mensagem no direct, dá uma olhada quando puder!", "CMNT 2": "Oii! Acabei de te chamar no direct, passa lá pra ver 😊"};
+
+/* ===== Armazenamento redundante: localStorage + IndexedDB + window.name =====
+   Se um falhar (modo privado, navegador embutido, etc.), os outros seguram. */
+const SK=n=>'leads_quentes_vistos_c'+n;
+let cur=0,V={},idb=null,okLS=false,okDB=false,okSrv=false;
+const API='/api/vistos';
+async function srvGet(){try{const r=await fetch(API+'?c='+cur,{cache:'no-store'});if(!r.ok){okSrv=false;return null}const d=await r.json();okSrv=true;return d.vistos||[]}catch(e){okSrv=false;return null}}
+function srvSet(us,on){try{fetch(API+'?c='+cur,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({us,on}),keepalive:true}).then(r=>{okSrv=r.ok;status()}).catch(()=>{okSrv=false;status()})}catch(e){okSrv=false}}
+
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return localStorage.getItem(k)!==null}catch(e){return false}}
+function wnGet(k){try{const o=JSON.parse(window.name||'{}');return (o&&o[k])||{}}catch(e){return {}}}
+function wnSet(k,v){try{let o={};try{o=JSON.parse(window.name||'{}')||{}}catch(e){}o[k]=v;window.name=JSON.stringify(o)}catch(e){}}
+function dbOpen(){return new Promise(res=>{try{
+  const q=indexedDB.open('leads_quentes',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('v');
+  q.onsuccess=()=>res(q.result);q.onerror=()=>res(null);q.onblocked=()=>res(null);
+}catch(e){res(null)}})}
+function dbGet(k){return new Promise(res=>{if(!idb)return res({});try{
+  const q=idb.transaction('v').objectStore('v').get(k);
+  q.onsuccess=()=>res(q.result||{});q.onerror=()=>res({});
+}catch(e){res({})}})}
+function dbSet(k,v){return new Promise(res=>{if(!idb)return res(false);try{
+  const t=idb.transaction('v','readwrite');t.objectStore('v').put(v,k);
+  t.oncomplete=()=>res(true);t.onerror=()=>res(false);t.onabort=()=>res(false);
+}catch(e){res(false)}})}
+
+async function load(){
+  const k=SK(cur);
+  if(!idb)idb=await dbOpen();
+  const a=lsGet(k),b=wnGet(k),c=await dbGet(k);
+  V=Object.assign({},a,b,c);
+  const srv=await srvGet();
+  if(srv){const S=new Set(srv);srv.forEach(u=>V[u]=1);const mine=Object.keys(V).filter(u=>!S.has(u));if(mine.length)srvSet(mine,true)}
+  if(cur===1)SEED1.forEach(u=>V['@'+u]=1);
+  okLS=lsSet(k,V);okDB=idb?await dbSet(k,V):false;wnSet(k,V);
+  status();
+}
+function sv(){
+  const k=SK(cur);
+  okLS=lsSet(k,V);wnSet(k,V);
+  dbSet(k,V).then(ok=>{okDB=ok;status()});
+  status();
+}
+function status(){
+  const s=$('st');
+  if(okSrv){s.className='';s.textContent='☁ Progresso salvo na nuvem'}
+  else if(okLS||okDB){s.className='warn';s.textContent='💾 Salvo só neste aparelho (sem nuvem). Abra pelo link do site, não pelo arquivo.'}
+  else{s.className='warn';s.textContent='⚠ Este navegador não está salvando. Abra o arquivo no Chrome/Safari (fora de apps como WhatsApp/Drive) ou saia do modo anônimo.'}
+}
+if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
+
+function cp(s){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(s);
+  return new Promise((ok,no)=>{const a=document.createElement('textarea');a.value=s;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy')?ok():no()}catch(e){no(e)}a.remove()});
+}
+function setVis(u,on){
+  if(on)V[u]=1;else delete V[u];
+  sv();srvSet([u],on);
+}
+$('l').addEventListener('click',e=>{
+  const v=e.target.closest('button[data-v]');
+  if(v){
+    const u=v.dataset.v,card=v.closest('.card'),on=!V[u];
+    setVis(u,on);card.classList.toggle('vis',on);v.textContent=on?'Desmarcar':'Marcar visto';
+    $('n').textContent=cnt();return;
+  }
+  const b=e.target.closest('button[data-k]');if(!b)return;
+  const k=b.dataset.k;
+  cp(M[k]).then(()=>{b.classList.add('ok');b.textContent='Copiado!';setTimeout(()=>{b.classList.remove('ok');b.textContent=k},1200)}).catch(()=>{b.textContent='Erro'});
+});
+function filt(){return P[cur].filter(x=>(!$('s').value||x.s===$('s').value)&&!($('h').checked&&V[x.u]))}
+function cnt(){return filt().length+' leads · '+P[cur].filter(x=>V[x.u]).length+' já vistos'}
+function r(){
+  const a=filt().sort((x,y)=>$('o').value==='d'?y.d.localeCompare(x.d):x.d.localeCompare(y.d));
+  $('n').textContent=cnt();
+  $('l').innerHTML=a.map(x=>`<div class="card${V[x.u]?' vis':''}"><div class="hd"><span class="u"><a href="${esc(x.pf)}" target="_blank" rel="noopener" data-u="${esc(x.u)}">${esc(x.u)}</a></span><span><span class="mu">${fd(x.d)}</span> <span class="tag">Quente</span></span></div><div class="cm">${esc(x.c)}</div><div class="bt">${Object.keys(M).map(k=>`<button data-k="${k}">${k}</button>`).join('')}<button class="vb" data-v="${esc(x.u)}">${V[x.u]?'Desmarcar':'Marcar visto'}</button></div></div>`).join('');
+}
+function mark(e){
+  const a=e.target.closest('a[data-u]');if(!a)return;
+  const card=a.closest('.card');
+  setVis(a.dataset.u,true);card.classList.add('vis');
+  const vb=card.querySelector('.vb');if(vb)vb.textContent='Desmarcar';
+}
+$('l').addEventListener('click',mark);$('l').addEventListener('auxclick',mark);
+$('l').addEventListener('touchend',mark,{passive:true});
+$('o').onchange=$('s').onchange=$('h').onchange=r;
+
+async function openP(p){
+  cur=p;await load();
+  $('ttl').textContent='Celular '+p;
+  $('home').classList.add('hide');$('app').classList.remove('hide');
+  window.scrollTo(0,0);r();
+}
+function home(){
+  cur=0;
+  $('app').classList.add('hide');$('home').classList.remove('hide');
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.big').forEach(b=>b.onclick=()=>openP(+b.dataset.p));
+$('back').onclick=home;
+$('c1n').textContent=P[1].length+' leads';
+$('c2n').textContent=P[2].length+' leads';
+
+/* Ao voltar do TikTok (aba/app reativado), recarrega o estado salvo e regrava */
+async function refresh(){if(cur){const keep=Object.assign({},V);await load();Object.assign(V,keep);sv();r()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&cur)sv();else if(cur)refresh()});
+window.addEventListener('pagehide',()=>{if(cur)sv()});
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
+</script></body></html>
