@@ -107,17 +107,34 @@ function pickVoices(){
 }
 if(S){pickVoices();S.addEventListener&&S.addEventListener("voiceschanged",pickVoices)}
 let activeBtn=null;
-function stop(){if(S)S.cancel();if(activeBtn)activeBtn.classList.remove("on");activeBtn=null}
+// voz neural do site (/api/tts); se falhar, usa a voz do navegador
+const audio=new Audio();let g=0;const got=new Map();
+const url=([t,l])=>"/api/tts?l="+l+"&t="+encodeURIComponent(t);
+const load=u=>{if(!got.has(u))got.set(u,fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b)).catch(()=>{got.delete(u);return u}));return got.get(u)};
+function stop(){g++;audio.onended=audio.onerror=null;audio.pause();if(S)S.cancel();if(activeBtn)activeBtn.classList.remove("on");activeBtn=null}
 function segs(el){const o=[];el.childNodes.forEach(n=>{if(n.nodeType===3){const t=n.textContent.trim();if(t)o.push([t,"pt"])}else if(n.lang==="en")o.push([n.textContent,"en"]);else o.push(...segs(n))});return o}
-function speak(list,rate,btn){
-  if(!S){alert("Seu navegador não tem voz para leitura.");return}
-  stop();activeBtn=btn;btn.classList.add("on");
-  list.forEach(([t,l],k)=>{
+function browser(list,rate){
+  if(!S){stop();alert("Não consegui tocar a voz.");return}
+  const k=g;
+  list.forEach(([t,l],i)=>{
     const u=new SpeechSynthesisUtterance(t);u.lang=l==="pt"?"pt-BR":"en-US";
     if(V[l])u.voice=V[l];u.rate=rate;
-    if(k===list.length-1){u.onend=u.onerror=()=>{btn.classList.remove("on");if(activeBtn===btn)activeBtn=null}}
+    if(i===list.length-1)u.onend=u.onerror=()=>{if(k===g)stop()};
     S.speak(u);
   });
+}
+function speak(all,rate,btn){
+  const list=all.filter(([t])=>/[\p{L}\p{N}]/u.test(t));
+  stop();activeBtn=btn;btn.classList.add("on");
+  const k=g,ready=list.map((x,i)=>i?load(url(x)):null);
+  const play=async n=>{
+    if(k!==g)return;if(!list[n])return stop();
+    let failed=false;const fb=()=>{if(failed||k!==g)return;failed=true;browser(list.slice(n),rate)};
+    const src=n?await ready[n]:url(list[n]);if(k!==g)return;
+    audio.onended=()=>play(n+1);audio.onerror=fb;audio.src=src;audio.playbackRate=rate;
+    audio.play().catch(e=>{if(e.name!=="AbortError")fb()});
+  };
+  play(0);
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
