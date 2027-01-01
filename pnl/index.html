@@ -35,10 +35,11 @@ label{color:var(--mu);display:flex;align-items:center;gap:4px}
 <div id="home">
 <h1>Leads quentes – TikTok</h1>
 <button class="big" id="abrir">Celular 1<small id="c1n"></small></button>
+<button class="big" id="abrir2">Celular 2<small id="c2n"></small></button>
 </div>
 
 <div id="app" class="hide">
-<div class="top"><button id="back">← Voltar</button><h1>Celular 1</h1></div>
+<div class="top"><button id="back">← Voltar</button><h1 id="tit">Celular 1</h1></div>
 <div class="bar"><span id="n"></span>
 <label><input type="checkbox" id="h"> Ocultar já vistos</label></div>
 <div id="st"></div>
@@ -47,7 +48,10 @@ label{color:var(--mu);display:flex;align-items:center;gap:4px}
 
 <script>
 const R=[["rhayfurtado","Amg coloca o insta de prof dele aqui","2026-12-29T23:20:54"],["_b1bisss","ooi amg, me passa o ctt por favor","2026-12-29T20:34:00"],["bruscunha","Me passa seu contato no privado","2026-12-29T19:21:15"],["haschlenascimento","pode me mandar o contato por favor?","2026-12-29T16:57:45"],["_is.abelha","Manda o contato por favor","2026-12-29T16:33:02"],["any_andrx","me manda o ctt","2026-12-29T16:19:57"],["saracastro.10","Amiga, gente boa a gente indica, indica vá por favor?","2026-12-29T13:43:47"],["danih.sz","eu quero","2026-12-29T13:27:27"],["euamandaleoon","Eu quero","2026-12-29T12:46:40"],["mo_gabriela","Diva, passa o contato por favor 🙏🏻","2026-12-29T11:48:46"],["gabilimaza","me manda também amiga 🙏🏼🙏🏼","2026-12-29T11:43:57"],["jessfellipe_","Oi, me manda o número dele?","2026-12-29T11:06:32"],["paulasofresca","Me manda???","2026-12-29T10:15:39"],["danielzinho592","pois me manda o número dele","2026-12-29T10:12:26"],["annalunz","eu quero tb","2026-12-29T09:13:14"],["analuizacarvalho047","passa o contato, amg","2026-12-29T09:00:35"],["passaroazul1","pode me passar o contato dele no PV?","2026-12-29T06:06:34"],["samilligama","oiii me manda o contato dela","2026-12-29T05:32:51"],["user7hkumpjr01","ele tem vaga ainda ?","2026-12-28T22:57:01"],["kahasantos","Pessoal, estou procurando professor de inglês! Alguma indicação?","2026-12-28T21:40:31"],["yas432_1","amiga aceita eu de 18 anos? não sei nada.","2026-12-28T17:32:41"],["anajliaportilho","Quero o contato dela, pfv","2026-12-28T15:20:49"],["gaaby823","Oii, ainda tem vaga?","2026-12-28T13:03:09"],["sthefanycarmona","posta seu número para contato","2026-12-28T13:00:37"],["mel0zk","mds eu qro","2026-12-28T11:12:46"],["angelicagabylife","já deixa aqui os valores que vai ter bastante procura","2026-12-28T10:33:34"],["dudflix3","Poderia me enviar pfvr?","2026-12-28T10:08:49"],["ctrl_samy","não to conseguindo te mandar dm, veja se consegue me chamar pf?","2026-12-28T02:02:53"],["isabeldepaula5","Me indica","2026-12-28T01:31:53"],["fernandaqreis","Eu e meu esposo tbm quer","2026-12-28T00:17:05"],["invernia_jessy","Tem vaga ainda ?","2026-12-27T23:19:13"],["sofiaaa.pv7","To precisando pra janeiro, vc tem WhatsApp? Não consigo mandar msg no pv","2026-12-27T22:08:31"],["lucca_zsx","eu vou querer","2026-12-27T20:46:47"],["anthlia7","MDs, eu quero","2026-12-27T20:16:33"],["ssaurodecroco","contato?","2026-12-27T19:43:53"],["eusecreett","Queria o contato dela 🥰","2026-12-27T19:42:42"],["anonimax20","preciso do contato dela pra ontem","2026-12-27T19:42:24"],["lalalala.lululu4","oi me manda o contato dele por favor","2026-12-27T19:42:16"],["rhaysefude","amg, pode me enviar também por favor?","2026-12-27T19:24:16"],["iixlismarjo","Amiga, poderia me chamar no pv? Quero mt evoluir no ingles, minha mae paga caro em uma escola (wizard) e n vejo evolução alguma nessa escola, e tbm sou extremamente timida, n consigo conversar e aprender com mts pessoas na mesma sala","2026-12-27T19:06:23"],["darkparadisy","Queria muito estudar de um jeito não tradicional","2026-12-27T17:35:39"],["gmafra__","pode passar, pfvr?","2026-12-27T17:14:57"],["exe.emy","Manda pra mimm","2026-12-27T16:00:21"],["a.anaayb","Oi qual é seu número?","2026-12-27T15:54:13"],["carol.indi3","Quantas horas por aula amiga ?","2026-12-27T15:11:58"],["aana.cardosox","envia pf","2026-12-27T11:28:56"],["isasart2","Amiga eu gostaria de saber mais sobre","2026-12-27T10:40:36"],["jc.salless","Ainda tem vagas??","2026-12-27T10:23:27"],["jhonaslucio","Suas aulas são on-line?","2026-12-27T06:23:18"],["jessycruz.jessica","alguém conseguiu o contato?","2026-12-27T01:35:53"],["nandaora1010","oi! me manda o contato, por favor?","2026-12-27T01:29:32"],["teti_lima","Eu quero","2026-12-27T01:19:28"],["gabriellegeovanaa","Ele ainda dá aula?","2026-12-27T00:42:33"],["yoshikawahime","alguma indicação de um que possa trabalhar na evolução com foco no toefl?","2026-12-26T21:05:01"],["hdazuos","Eu gostaria de saber mais por gentileza!","2026-12-26T16:26:45"],["user4844529913460","quero aprender inglês","2026-12-26T07:16:12"]];
-const LEADS=R.map(([u,c,d])=>({u:'@'+u,pf:'https://www.tiktok.com/@'+u,c,d})).sort((x,y)=>y.d.localeCompare(x.d));
+const R2=[["teteusbranduk","Eu simplesmente entendo tudo que você fala, sem esforço, quando eu vou falar eu falo como intermediário pra menos no English speak.","2027-01-01T12:22:03"],["sane.andrews","então o certo é aprender Inglês com os americanos, eles parecem com nós mineiros comendo as palavras uai kkkkk.. quero aprender Inglês mais tá difícil no Duolingo 😅😅, só fala milk or coffee ,ou tea toda hora kkkkkkk","2026-12-31T15:39:35"],["caradegeladeira","sou doido pra falar inglês, mas minha dicção e péssima e meu tdh me atrapalha.","2026-12-30T22:01:27"],["alcivaniavieirada","eu preciso aprender esse inglês 🥰","2026-12-30T13:32:33"],["gatoryo","consigo traduzir e até ler o que ele falou, mas não consigo falar ou criar um frase tão rápida quanto","2026-12-29T19:04:13"],["mariacristina6519","ela é fácil mas para quem tem dificuldade é difícil igual eu esqueço mesmo aprender","2026-12-29T13:20:43"],["lidiabritoshine8","socorro ,eu quero tanto aprender inglês,e agora fiquei desanimada","2026-12-28T18:56:33"],["opretoedgardrodrigues","se alguém tem um plano de estudo, por favor manda un alô para mim obrigado.","2026-12-28T12:04:12"],["seilajsjwjsjd","só consigo entender inglês lendo, agora quando as pessoas falam não entendo nada","2026-12-28T03:44:30"],["rodrigovanhale795","eu estou gostando quero aprender","2026-12-27T19:53:02"],["caiolucas_22","Na escrita beleza eu entendi a diferença maaas ao ouvir… ainda nao consigo diferenciar kkkkk no fim parece a mesma pronuncia pra mim que droga😂 to lascado","2026-12-27T14:10:56"],["estrela9164","Da aula particular","2026-12-26T02:24:47"],["renansaraiva983","e esse som do 'to' falando rápido. sempre ouço em músicas ,mas nunca sei a pronúncia certamente. tipo lá no ' Sorry to interrupt ' esse 'to' saiu som de R hehe","2026-12-25T21:12:01"]];
+const monta=r=>r.map(([u,c,d])=>({u:'@'+u,pf:'https://www.tiktok.com/@'+u,c,d})).sort((x,y)=>y.d.localeCompare(x.d));
+const LISTAS={1:monta(R),2:monta(R2)};
+let LEADS=LISTAS[1];
 
 const $=i=>document.getElementById(i),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fd=d=>d.slice(0,10).split('-').reverse().join('/')+' '+d.slice(11,16);
@@ -140,7 +144,8 @@ $('l').addEventListener('click',mark);$('l').addEventListener('auxclick',mark);
 $('l').addEventListener('touchend',mark,{passive:true});
 $('h').onchange=r;
 
-async function abrir(){
+async function abrir(n){
+  LEADS=LISTAS[n];$('tit').textContent='Celular '+n;
   await load();aberto=true;
   $('home').classList.add('hide');$('app').classList.remove('hide');
   window.scrollTo(0,0);r();
@@ -150,9 +155,11 @@ function home(){
   $('app').classList.add('hide');$('home').classList.remove('hide');
   window.scrollTo(0,0);
 }
-$('abrir').onclick=abrir;
+$('abrir').onclick=()=>abrir(1);
+$('abrir2').onclick=()=>abrir(2);
 $('back').onclick=home;
-$('c1n').textContent=LEADS.length+' leads';
+$('c1n').textContent=LISTAS[1].length+' leads';
+$('c2n').textContent=LISTAS[2].length+' leads';
 
 /* Ao voltar do TikTok (aba/app reativado), recarrega o estado salvo e regrava */
 async function refresh(){if(aberto){const keep=Object.assign({},V);await load();Object.assign(V,keep);sv();r()}}
